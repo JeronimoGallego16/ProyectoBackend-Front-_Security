@@ -119,6 +119,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'matches/:id/positions',
+        loadComponent: () =>
+          import('./pages/business/positions/positions.component').then(
+            (m) => m.PositionsComponent
+          ),
+      },
+      {
         path: 'tournaments',
         canActivate: [roleGuard],
         data: { requiredRole: 'ADMIN' },

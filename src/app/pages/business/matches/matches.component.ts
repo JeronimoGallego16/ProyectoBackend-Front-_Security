@@ -169,6 +169,11 @@ export class MatchesComponent implements OnInit {
       icon: 'edit_note',
       color: 'primary',
     },
+    {
+      label: 'Live positions',
+      icon: 'sports_soccer',
+      color: 'primary',
+    },
   ];
 
   /**
@@ -633,6 +638,10 @@ export class MatchesComponent implements OnInit {
   }
 
   public onCustomAction(event: { action: string; row: Match }): void {
+    if (event.action === 'Live positions') {
+      this.router.navigate(['/matches', event.row.matchId, 'positions']);
+      return;
+    }
     if (event.action === 'Annotations') {
       this.router.navigate([
         '/matches',
