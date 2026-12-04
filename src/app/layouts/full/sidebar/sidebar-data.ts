@@ -90,4 +90,16 @@ export const navItems: NavItem[] = [
     route: '/registrations',
     requiredRole: 'ADMIN',
   },
+  {
+    displayName: 'Bets',
+    iconName: 'solar:ticket-line-duotone',
+    route: '/bets',
+    requiredRole: 'FAN',
+  },
+  {
+    displayName: 'Bet Settlement',
+    iconName: 'solar:wallet-money-line-duotone',
+    route: '/admin/bets/settlement',
+    requiredRole: 'ADMIN',
+  },
 ];

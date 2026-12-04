@@ -126,6 +126,24 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'bets',
+        canActivate: [roleGuard],
+        data: { requiredRole: 'FAN' },
+        loadComponent: () =>
+          import('./pages/business/bets/bets.component').then(
+            (m) => m.BetsComponent
+          ),
+      },
+      {
+        path: 'admin/bets/settlement',
+        canActivate: [roleGuard],
+        data: { requiredRole: 'ADMIN' },
+        loadComponent: () =>
+          import('./pages/business/bet-settlement/bet-settlement.component').then(
+            (m) => m.BetSettlementComponent
+          ),
+      },
+      {
         path: 'tournaments',
         canActivate: [roleGuard],
         data: { requiredRole: 'ADMIN' },

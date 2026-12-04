@@ -1,0 +1,98 @@
+<div class="p-6">
+  <div class="mb-4">
+    <h1 class="text-2xl font-bold text-gray-800">Bet Settlement</h1>
+    <p class="text-sm text-gray-500">
+      Review match bets and settle pending bets with a single action.
+    </p>
+  </div>
+
+  @if (pageLoadError) {
+    <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {{ pageLoadError }}
+    </div>
+  }
+
+  @if (isLoadingMatches) {
+    <div class="flex justify-center py-6">
+      <mat-spinner diameter="40"></mat-spinner>
+    </div>
+  } @else {
+    <mat-card class="mb-6">
+      <mat-card-content class="pt-4">
+        <div class="grid gap-4 md:grid-cols-2">
+          <mat-form-field appearance="outline" class="w-full">
+            <mat-label>Match</mat-label>
+            <mat-select
+              [value]="selectedMatch?.matchId ?? null"
+              (selectionChange)="onMatchChange($event.value)"
+            >
+              @for (match of matches; track match.matchId) {
+                <mat-option [value]="match.matchId">
+                  #{{ match.matchId }} - {{ match.state }} - Home {{ match.homeTeamId ?? 'TBD' }} / Away {{ match.awayTeamId ?? 'TBD' }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+            <p class="text-sm font-medium text-slate-800">Settlement status</p>
+            <p class="mt-1 text-sm text-slate-600">{{ settlementHint }}</p>
+            @if (selectedMatch) {
+              <p class="mt-2 text-sm text-slate-700">
+                Pending bets: <span class="font-semibold">{{ pendingBetsCount }}</span>
+              </p>
+            }
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            mat-flat-button
+            color="primary"
+            [disabled]="!selectedMatch || !canSettleSelectedMatch() || isSettling || isLoadingBets"
+            (click)="openSettleConfirmation()"
+          >
+            Settle match bets
+          </button>
+          @if (isSettling) {
+            <mat-spinner diameter="24"></mat-spinner>
+          }
+        </div>
+
+        @if (lastSettlement) {
+          <div class="mt-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+            Match #{{ lastSettlement.matchId }} settled. Settled: {{ lastSettlement.settledCount }}. Voided: {{ lastSettlement.voidedCount }}.
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <section>
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-gray-800">Match bets</h2>
+        <span class="text-sm text-gray-500">{{ selectedMatchBets.length }} bet(s)</span>
+      </div>
+
+      @if (isLoadingBets) {
+        <div class="flex justify-center py-6">
+          <mat-spinner diameter="36"></mat-spinner>
+        </div>
+      } @else {
+        <app-data-table
+          [data]="selectedMatchBets"
+          [columns]="betColumns"
+          [showActions]="false"
+        ></app-data-table>
+      }
+    </section>
+  }
+
+  <app-confirm-dialog
+    [open]="confirmSettleOpen"
+    title="Settle match bets"
+    [message]="selectedMatch ? 'Are you sure you want to settle pending bets for ' + selectedMatchLabel + '? This action uses the official backend settlement rules.' : 'Are you sure?'"
+    [isLoading]="isSettling"
+    (confirm)="onConfirmSettle()"
+    (cancel)="onCancelSettle()"
+  ></app-confirm-dialog>
+</div>
