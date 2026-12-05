@@ -18,11 +18,12 @@ import { AuthService } from 'src/app/services/security/auth.service';
 import { FeedbackCase } from 'src/app/models/feedback-case';
 import { FeedbackHandlerService } from 'src/app/services/feedback-handler.service';
 import { ProfileService } from 'src/app/services/security/profile.service';
+import { BusinessProfilesComponent } from './business-profiles.component';
 
 @Component({
   selector: 'app-my-profile',
   standalone: true,
-  imports: [CommonModule, MaterialModule, ReactiveFormsModule, DynamicFormComponent],
+  imports: [CommonModule, MaterialModule, ReactiveFormsModule, DynamicFormComponent, BusinessProfilesComponent],
   providers: [provideNativeDateAdapter()],
   templateUrl: './my-profile.component.html',
   styleUrls: ['./my-profile.component.scss'],

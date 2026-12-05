@@ -5,14 +5,15 @@ import { environment } from 'src/environment/environment';
 import { AuthSession } from '../../models/security/auth-response.model';
 import { LoginRequestDTO } from '../../models/dtos/security/login-request.dto';
 import { OAuthLoginRequestDTO } from '../../models/dtos/security/oauth-login-request.dto';
+import { ProfileRegistrationDTO } from '../../models/dtos/security/profile-registration.dto';
 import { CsrfService } from '../security/csrf.service';
 import { ProfileService } from '../security/profile.service';
 
-export interface RegisterRequestDTO {
+export type RegisterRequestDTO = {
   name: string;
   email: string;
   password: string;
-}
+} & ProfileRegistrationDTO;
 
 export interface TwoFactorChallenge {
   challengeId: string;

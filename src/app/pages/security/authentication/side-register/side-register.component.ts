@@ -14,6 +14,11 @@ import { finalize } from 'rxjs';
 import { MaterialModule } from 'src/app/material.module';
 import { AuthService } from 'src/app/services/security/auth.service';
 import { AuthenticationResult } from 'src/app/services/security/auth.service';
+import {
+  createProfileRegistrationForm,
+  getProfileRegistration,
+  ProfileRegistrationComponent,
+} from '../profile-registration/profile-registration.component';
 
 const passwordPattern =
   /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9])\S{8,72}$/;
@@ -29,7 +34,7 @@ const matchingPasswordsValidator: ValidatorFn = (
 @Component({
   selector: 'app-side-register',
   standalone: true,
-  imports: [RouterModule, MaterialModule, ReactiveFormsModule],
+  imports: [RouterModule, MaterialModule, ReactiveFormsModule, ProfileRegistrationComponent],
   templateUrl: './side-register.component.html',
 })
 export class AppSideRegisterComponent {
@@ -37,6 +42,7 @@ export class AppSideRegisterComponent {
   public isPasswordVisible = false;
   public isConfirmationVisible = false;
   public submitError = '';
+  public readonly profileForm = createProfileRegistrationForm();
 
   public readonly form: FormGroup<{
     name: FormControl<string>;
@@ -62,8 +68,9 @@ export class AppSideRegisterComponent {
   }
 
   public submit(): void {
-    if (this.form.invalid || this.isLoading) {
+    if (this.form.invalid || this.profileForm.invalid || this.isLoading) {
       this.form.markAllAsTouched();
+      this.profileForm.markAllAsTouched();
       return;
     }
 
@@ -72,7 +79,7 @@ export class AppSideRegisterComponent {
     const { name, email, password } = this.form.getRawValue();
 
     this.authService
-      .register({ name, email, password })
+      .register({ name, email, password, ...getProfileRegistration(this.profileForm) })
       .pipe(finalize(() => (this.isLoading = false)))
       .subscribe({
         next: (result) => {
@@ -113,7 +120,7 @@ export class AppSideRegisterComponent {
     }
 
     if (response.status === 409) {
-      this.submitError = 'This email is already registered.';
+      this.submitError = this.getBackendMessage(response) || 'The account or player already exists.';
       return;
     }
 

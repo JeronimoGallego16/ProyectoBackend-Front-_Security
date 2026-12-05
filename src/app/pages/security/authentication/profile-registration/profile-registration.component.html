@@ -1,0 +1,51 @@
+<div [formGroup]="form">
+  <mat-label class="mat-subtitle-2 mb-3 block text-start text-sm font-semibold">Account type</mat-label>
+  <mat-radio-group formControlName="profileType" aria-label="Account type" class="flex gap-4 mb-4">
+    <mat-radio-button value="FAN">Fan</mat-radio-button>
+    <mat-radio-button value="PLAYER">Player</mat-radio-button>
+  </mat-radio-group>
+  @if (form.controls.profileType.touched && form.controls.profileType.invalid) {
+    <p class="mb-4 text-sm text-red-600" role="alert">Choose Fan or Player.</p>
+  }
+
+  @if (form.controls.profileType.value === 'PLAYER') {
+    <div formGroupName="player">
+      <mat-label class="mat-subtitle-2 mb-3 block text-start text-sm font-semibold">Last name</mat-label>
+      <mat-form-field appearance="outline" class="w-full" color="primary">
+        <input matInput formControlName="lastName" autocomplete="family-name" />
+        @if (form.controls.player.controls.lastName.touched && form.controls.player.controls.lastName.invalid) {
+          <mat-error>Enter a last name of up to 100 characters.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-label class="mat-subtitle-2 mb-3 block text-start text-sm font-semibold">Birth date</mat-label>
+      <mat-form-field appearance="outline" class="w-full" color="primary">
+        <input matInput type="date" formControlName="birthDate" />
+        @if (form.controls.player.controls.birthDate.touched && form.controls.player.controls.birthDate.invalid) {
+          <mat-error>Enter a birth date in the past.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-label class="mat-subtitle-2 mb-3 block text-start text-sm font-semibold">Gender</mat-label>
+      <mat-form-field appearance="outline" class="w-full" color="primary">
+        <mat-select formControlName="gender">
+          <mat-option value="MALE">Male</mat-option>
+          <mat-option value="FEMALE">Female</mat-option>
+          <mat-option value="OTHER">Other</mat-option>
+          <mat-option value="PREFER_NOT_TO_SAY">Prefer not to say</mat-option>
+        </mat-select>
+        @if (form.controls.player.controls.gender.touched && form.controls.player.controls.gender.invalid) {
+          <mat-error>Choose a gender.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-label class="mat-subtitle-2 mb-3 block text-start text-sm font-semibold">Identification</mat-label>
+      <mat-form-field appearance="outline" class="w-full" color="primary">
+        <input matInput formControlName="identification" />
+        @if (form.controls.player.controls.identification.touched && form.controls.player.controls.identification.invalid) {
+          <mat-error>Enter an identification of up to 30 characters.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+  }
+</div>
