@@ -106,7 +106,13 @@ abre una ventana independiente para cada servicio:
 | --- | --- |
 | Frontend Angular | `http://localhost:4200` |
 | Backend de seguridad | `http://localhost:8181` |
+| Backend de negocio | `http://localhost:3000` |
 | Notificaciones | `http://localhost:8000` |
+
+En cada inicio, el script genera un secreto aleatorio y lo proporciona a
+seguridad como `BUSINESS_SERVICE_TOKEN` y a negocio como
+`INTERNAL_SERVICE_TOKEN`. No lo guarda en archivos. Ambos backends deben
+iniciarse desde el mismo script para compartirlo.
 
 Para detener un servicio, cierra su ventana de terminal. El script no instala
 dependencias ni inicia MySQL; esos pasos deben completarse previamente.
