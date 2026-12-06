@@ -102,8 +102,6 @@ export const routes: Routes = [
       },
       {
         path: 'matches',
-        canActivate: [roleGuard],
-        data: { requiredRole: 'ADMIN' },
         loadComponent: () =>
           import('./pages/business/matches/matches.component').then(
             (m) => m.MatchesComponent

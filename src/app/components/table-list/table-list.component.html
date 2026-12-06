@@ -60,6 +60,7 @@
                     mat-icon-button
                     [color]="action.color || 'primary'"
                     [matTooltip]="action.label"
+                    [attr.aria-label]="action.label"
                     (click)="customAction.emit({ action: action.label, row: item })"
                   >
                     <mat-icon>{{ action.icon }}</mat-icon>

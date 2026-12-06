@@ -1,11 +1,21 @@
 <div class="p-6">
   <div class="flex items-center justify-between mb-4">
     <h1 class="text-2xl font-bold text-gray-800">Matches</h1>
+    @if (isAdmin) {
     <button mat-flat-button color="primary" (click)="onCreateClick()">
       <mat-icon>add</mat-icon>
       New Match
     </button>
+    }
   </div>
+
+  @if (purchaseMatch) {
+    <app-ticket-purchase [match]="purchaseMatch" (closed)="purchaseMatch = null"></app-ticket-purchase>
+  }
+  @if (setupMatch && isAdmin) {
+    <app-match-ticket-setup [match]="setupMatch" (closed)="setupMatch = null"
+      (scenarioAssigned)="onScenarioAssigned($event)"></app-match-ticket-setup>
+  }
 
   @if (showForm) {
     <div class="mb-6">
@@ -51,6 +61,8 @@
       [data]="matches"
       [columns]="columns"
       [actions]="actions"
+      [editActionVisible]="isAdminAction"
+      [deleteActionVisible]="isAdminAction"
       (view)="onView($event)"
       (edit)="onEdit($event)"
       (delete)="onDelete($event)"
