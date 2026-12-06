@@ -1,0 +1,101 @@
+<div class="p-6">
+  <div class="mb-4">
+    <h1 class="text-2xl font-bold text-gray-800">My teams</h1>
+    <p class="text-sm text-gray-600">
+      Select teams to follow and manage your current associations.
+    </p>
+  </div>
+
+  @if (isLoading && teams.length === 0 && !isFanMissing) {
+    <div class="flex justify-center py-6">
+      <mat-spinner diameter="40"></mat-spinner>
+    </div>
+  } @else if (pageLoadError) {
+    <div class="rounded-lg border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
+      {{ pageLoadError }}
+      <div class="mt-3">
+        <button mat-stroked-button color="warn" type="button" (click)="loadPageData()">
+          Try again
+        </button>
+      </div>
+    </div>
+  } @else if (isFanMissing) {
+    <div class="rounded-lg border border-amber-200 bg-amber-50 p-6 text-center">
+      <h2 class="text-lg font-semibold text-gray-800">Fan profile required</h2>
+      <p class="mt-2 text-sm text-gray-700">
+        You need a fan profile before associating teams.
+      </p>
+      <div class="mt-4">
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          [disabled]="isRegistering"
+          (click)="registerAsFan()"
+        >
+          @if (isRegistering) {
+            <mat-spinner diameter="20"></mat-spinner>
+          } @else {
+            <mat-icon>person_add</mat-icon>
+          }
+          Register as fan
+        </button>
+      </div>
+    </div>
+  } @else {
+    <section class="rounded-lg border p-4">
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="font-semibold text-gray-800">Teams ({{ teams.length }})</h2>
+          <p class="text-xs text-gray-500">
+            {{ associatedCount }} associated · {{ availableCount }} available
+          </p>
+          @if (fanProfile && !fanProfile.isActive) {
+            <p class="mt-1 text-xs text-amber-700">
+              Your fan profile is inactive. You can review associations, but new associations are disabled.
+            </p>
+          }
+        </div>
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          [disabled]="isSaving || selectedTeamIds.size === 0 || !fanProfile?.isActive"
+          (click)="assignSelectedTeams()"
+        >
+          @if (isSaving && !pendingRemoval) {
+            <mat-spinner diameter="20"></mat-spinner>
+          } @else {
+            <mat-icon>add</mat-icon>
+          }
+          Assign selected
+        </button>
+      </div>
+
+      @if (isLoading) {
+        <div class="flex justify-center py-6">
+          <mat-spinner diameter="40"></mat-spinner>
+        </div>
+      } @else if (teams.length > 0) {
+        <app-assignment-table
+          [columns]="assignmentTableColumns"
+          [rows]="assignmentTableRows"
+          [disabled]="isSaving || isRegistering"
+          (selectionChange)="onAssignmentTableSelection($event)"
+          (action)="onAssignmentTableAction($event)"
+        ></app-assignment-table>
+      } @else {
+        <p class="text-sm text-gray-500">No teams are available.</p>
+      }
+    </section>
+  }
+
+  <app-confirm-dialog
+    [open]="confirmRemovalOpen"
+    [isLoading]="isSaving"
+    title="Remove team association"
+    [message]="pendingRemoval ? 'Remove ' + getAssociationTeamName(pendingRemoval) + ' from your followed teams?' : 'Are you sure?'"
+    (confirm)="confirmRemoval()"
+    (cancel)="cancelRemoval()"
+  ></app-confirm-dialog>
+</div>

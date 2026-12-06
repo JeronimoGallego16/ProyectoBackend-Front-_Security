@@ -16,11 +16,17 @@ import { FeedbackHandlerService } from 'src/app/services/feedback-handler.servic
 import { FeedbackCase } from 'src/app/models/feedback-case';
 import { OAuthResult } from 'src/app/models/security/oauth/oauth-result.model';
 import { AuthSession } from 'src/app/models/security/auth-response.model';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  createProfileRegistrationForm,
+  getProfileRegistration,
+  ProfileRegistrationComponent,
+} from '../profile-registration/profile-registration.component';
 
 @Component({
   selector: 'app-side-login',
   standalone: true,
-  imports: [RouterModule, MaterialModule, ReactiveFormsModule],
+  imports: [RouterModule, MaterialModule, ReactiveFormsModule, ProfileRegistrationComponent],
   templateUrl: './side-login.component.html',
 })
 export class AppSideLoginComponent implements OnInit {
@@ -29,6 +35,9 @@ export class AppSideLoginComponent implements OnInit {
   public isLoading = false;
   public isOAuthLoading = false;
   public isPasswordVisible = false;
+  public readonly profileForm = createProfileRegistrationForm();
+  public needsOAuthProfile = false;
+  private pendingOAuthToken: string | null = null;
   public readonly form: FormGroup<{
     email: FormControl<string>;
     password: FormControl<string>;
@@ -79,6 +88,34 @@ export class AppSideLoginComponent implements OnInit {
 
   public togglePasswordVisibility(): void {
     this.isPasswordVisible = !this.isPasswordVisible;
+  }
+
+  public async submitOAuthProfile(): Promise<void> {
+    if (this.profileForm.invalid || this.isOAuthLoading || !this.pendingOAuthToken) {
+      this.profileForm.markAllAsTouched();
+      return;
+    }
+
+    this.isOAuthLoading = true;
+    try {
+      const session = await firstValueFrom(this.authService.loginWithOAuth({
+        idToken: this.pendingOAuthToken,
+        ...getProfileRegistration(this.profileForm),
+      }));
+      this.pendingOAuthToken = null;
+      this.needsOAuthProfile = false;
+      await this.navigateAfterAuthentication(session);
+    } catch (error: unknown) {
+      this.handleOAuthError(error);
+    } finally {
+      this.isOAuthLoading = false;
+    }
+  }
+
+  public cancelOAuthProfile(): void {
+    this.pendingOAuthToken = null;
+    this.needsOAuthProfile = false;
+    this.profileForm.reset();
   }
 
   /**
@@ -159,8 +196,22 @@ export class AppSideLoginComponent implements OnInit {
    * @param idToken - Firebase ID token issued after a successful OAuth flow.
    */
   private async authenticateWithBackend(idToken: string): Promise<void> {
-    const session = await firstValueFrom(this.authService.loginWithOAuth({ idToken }));
-    await this.navigateAfterAuthentication(session);
+    try {
+      const session = await firstValueFrom(this.authService.loginWithOAuth({ idToken }));
+      await this.navigateAfterAuthentication(session);
+    } catch (error: unknown) {
+      if (
+        error instanceof HttpErrorResponse &&
+        error.status === 409 &&
+        error.error?.errorCase === 'INVALID_OPERATION' &&
+        error.error?.message === 'Debe elegir si se registra como FAN o PLAYER'
+      ) {
+        this.pendingOAuthToken = idToken;
+        this.needsOAuthProfile = true;
+        return;
+      }
+      throw error;
+    }
   }
 
   private async navigateAfterAuthentication(

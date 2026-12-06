@@ -35,4 +35,18 @@ export class AuthorizationService {
       (roleName) => roleName.trim().toUpperCase() === normalizedRequiredRole
     );
   }
+
+  /**
+   * Checks whether the user has at least one of the allowed role names.
+   *
+   * @param roleNames - Role names assigned to the user.
+   * @param allowedRoles - Role names accepted for the route or navigation item.
+   * @returns True when the user has at least one allowed role.
+   */
+  public hasAnyRole(
+    roleNames: readonly string[],
+    allowedRoles: readonly string[]
+  ): boolean {
+    return allowedRoles.some((allowedRole) => this.hasRole(roleNames, allowedRole));
+  }
 }

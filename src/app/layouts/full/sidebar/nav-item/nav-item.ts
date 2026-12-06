@@ -11,6 +11,7 @@ export interface NavItem {
     subtext?: string;
     route?: string;
     requiredRole?: string;
+    requiredRoles?: string[];
     children?: NavItem[];
     ddType?: string;
     subItemIcon?: boolean;
