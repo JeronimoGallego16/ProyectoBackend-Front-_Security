@@ -14,14 +14,12 @@ import { finalize } from 'rxjs';
 import { MaterialModule } from 'src/app/material.module';
 import { AuthService } from 'src/app/services/security/auth.service';
 import { AuthenticationResult } from 'src/app/services/security/auth.service';
+import { PASSWORD_POLICY } from 'src/app/shared/validators/password-policy';
 import {
   createProfileRegistrationForm,
   getProfileRegistration,
   ProfileRegistrationComponent,
 } from '../profile-registration/profile-registration.component';
-
-const passwordPattern =
-  /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9])\S{8,72}$/;
 
 const matchingPasswordsValidator: ValidatorFn = (
   control: AbstractControl
@@ -60,7 +58,7 @@ export class AppSideRegisterComponent {
       {
         name: ['', [Validators.required, Validators.minLength(2)]],
         email: ['', [Validators.required, Validators.email]],
-        password: ['', [Validators.required, Validators.pattern(passwordPattern)]],
+        password: ['', [Validators.required, Validators.pattern(PASSWORD_POLICY)]],
         confirmPassword: ['', [Validators.required]],
       },
       { validators: matchingPasswordsValidator }

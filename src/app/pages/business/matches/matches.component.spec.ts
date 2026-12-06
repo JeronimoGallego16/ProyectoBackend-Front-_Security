@@ -8,8 +8,32 @@ import { FeedbackHandlerService } from 'src/app/services/feedback-handler.servic
 import { PhaseService } from 'src/app/services/phase.service';
 import { TournamentService } from 'src/app/services/tournament.service';
 import { MatchesComponent } from './matches.component';
+import { AuthorizationService } from 'src/app/services/security/authorization.service';
 
 describe('MatchesComponent bracket team options', () => {
+  it('lets a consultant view matches without loading administrative options', () => {
+    const adminLookup = jasmine.createSpy('adminLookup');
+    const component = new MatchesComponent(
+      new FormBuilder(),
+      { findAll: () => of([]) } as unknown as MatchService,
+      { findAll: adminLookup } as unknown as TeamService,
+      {} as TeamSportService,
+      {} as TournamentService,
+      {} as PhaseService,
+      {} as FeedbackHandlerService,
+      {} as Router,
+      { getCurrentUserRoles: () => of(['CONSULTOR']), hasRole: () => false } as unknown as AuthorizationService
+    );
+    component.ngOnInit();
+    expect(component.isAdmin).toBeFalse();
+    expect(component.isAdminAction()).toBeFalse();
+    expect(adminLookup).not.toHaveBeenCalled();
+    expect(component.actions.find((action) => action.label === 'Comprar entradas')?.visible?.({
+      state: 'PROGRAMMED', scenarioId: null,
+    })).toBeTrue();
+    expect(component.actions.find((action) => action.label === 'Configurar entradas')?.visible?.({})).toBeFalse();
+  });
+
   it('limits local and visitor choices to the corresponding qualifiers', () => {
     const teams = [
       { teamId: 1, name: 'Team 1', category: 'Senior' },
@@ -96,7 +120,8 @@ describe('MatchesComponent bracket team options', () => {
         findByTournament: () => of(phases),
       } as unknown as PhaseService,
       {} as FeedbackHandlerService,
-      {} as unknown as Router
+      {} as unknown as Router,
+      { getCurrentUserRoles: () => of(['ADMIN']), hasRole: () => true } as unknown as AuthorizationService
     );
 
     component.ngOnInit();

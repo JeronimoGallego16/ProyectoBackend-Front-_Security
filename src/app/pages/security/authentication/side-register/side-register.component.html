@@ -48,7 +48,7 @@
               @if (form.controls.password.touched && form.controls.password.hasError('required')) {
                 <mat-error>Password is required.</mat-error>
               } @else if (form.controls.password.touched && form.controls.password.hasError('pattern')) {
-                <mat-error>Password must be 8-72 characters with uppercase, lowercase, number, special character, and no spaces.</mat-error>
+                <mat-error>Password must be 8-72 characters with uppercase, lowercase, number, one of @$!%*?&, and no spaces.</mat-error>
               }
             </mat-form-field>
 

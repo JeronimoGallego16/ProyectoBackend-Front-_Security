@@ -70,7 +70,6 @@ export const navItems: NavItem[] = [
     displayName: 'Matches',
     iconName: 'solar:calendar-mark-line-duotone',
     route: '/matches',
-    requiredRole: 'ADMIN',
   },
   {
     displayName: 'Tournaments',

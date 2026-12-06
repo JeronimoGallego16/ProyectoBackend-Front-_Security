@@ -5,6 +5,7 @@ export interface Match {
   matchId: number;
   duration: string;
   state: string;
+  scenarioId?: number | null;
   homeTeamId: number | null;
   awayTeamId: number | null;
   phaseId: number;
