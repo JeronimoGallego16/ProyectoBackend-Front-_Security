@@ -73,6 +73,9 @@
         @if (imageError) {
           <p class="mt-2 text-sm text-red-600">{{ imageError }}</p>
         }
+        @if (session; as currentSession) {
+          <app-business-profiles [session]="currentSession"></app-business-profiles>
+        }
       </div>
       <app-dynamic-form
         [form]="form"

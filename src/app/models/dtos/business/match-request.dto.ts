@@ -30,6 +30,7 @@ export interface UpdateMatchDTO {
   bracketPosition?: number | null;
   nextMatchId?: number | null;
   isThirdPlace?: boolean;
+  scenarioId?: number | null;
 }
 
 export interface MatchResultDTO {

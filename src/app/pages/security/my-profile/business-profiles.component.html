@@ -1,0 +1,102 @@
+<section class="mt-6 max-w-xl rounded-lg border border-gray-200 bg-white p-6">
+  <h2 class="mb-4 text-xl font-semibold text-gray-800">Sports profiles</h2>
+  <div class="mb-6">
+    <h3 class="font-semibold">Fan</h3>
+    @if (fanBusy) {
+      <p>Loading...</p>
+    } @else if (isFan === true) {
+      <p>Fan profile registered.</p>
+    } @else if (isFan === false) {
+      <p>No fan profile yet.</p>
+      <button mat-stroked-button type="button" class="mt-2" (click)="createFan()">Activate fan profile</button>
+    } @else {
+      <button mat-stroked-button type="button" class="mt-2" (click)="loadFan()">Retry</button>
+    }
+    @if (fanError) {
+      <p class="mt-2 text-sm text-red-600" role="alert">{{ fanError }}</p>
+      @if (isFan === false) {
+        <button mat-button type="button" (click)="loadFan()">Refresh status</button>
+      }
+    }
+  </div>
+
+  <div>
+    <h3 class="font-semibold">Player</h3>
+    @if (playerBusy) {
+      <p>Loading...</p>
+    } @else if (isPlayer === true) {
+      <p>Player profile registered.</p>
+    } @else if (isPlayer === false) {
+      <p>No player profile yet.</p>
+      @if (!showPlayerForm) {
+        <button mat-stroked-button type="button" class="mt-2" (click)="showPlayerForm = true">
+          Register as a player too
+        </button>
+      }
+    } @else {
+      <button mat-stroked-button type="button" class="mt-2" (click)="loadPlayer()">Retry</button>
+    }
+    @if (playerError) {
+      <p class="mt-2 text-sm text-red-600" role="alert">{{ playerError }}</p>
+      @if (isPlayer === false) {
+        <button mat-button type="button" [disabled]="playerBusy" (click)="loadPlayer()">Refresh status</button>
+      }
+    }
+
+    @if (showPlayerForm && isPlayer === false) {
+      <form class="mt-4 grid gap-2" [formGroup]="playerForm" (ngSubmit)="createPlayer()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label>Name</mat-label>
+          <input matInput formControlName="name" autocomplete="given-name" />
+          @if (playerForm.controls.name.touched && playerForm.controls.name.invalid) {
+            <mat-error>Enter a name of up to 100 characters.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Last name</mat-label>
+          <input matInput formControlName="lastName" autocomplete="family-name" />
+          @if (playerForm.controls.lastName.touched && playerForm.controls.lastName.invalid) {
+            <mat-error>Enter a last name of up to 100 characters.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Birth date</mat-label>
+          <input matInput type="date" formControlName="birthDate" [max]="today" />
+          @if (playerForm.controls.birthDate.touched && playerForm.controls.birthDate.invalid) {
+            <mat-error>Enter a valid birth date that is not in the future.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Gender</mat-label>
+          <mat-select formControlName="gender">
+            <mat-option value="MALE">Male</mat-option>
+            <mat-option value="FEMALE">Female</mat-option>
+            <mat-option value="OTHER">Other</mat-option>
+            <mat-option value="PREFER_NOT_TO_SAY">Prefer not to say</mat-option>
+          </mat-select>
+          @if (playerForm.controls.gender.touched && playerForm.controls.gender.invalid) {
+            <mat-error>Choose a gender.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Email</mat-label>
+          <input matInput type="email" formControlName="email" autocomplete="email" />
+          @if (playerForm.controls.email.touched && playerForm.controls.email.invalid) {
+            <mat-error>Enter a valid email address of up to 150 characters.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Identification</mat-label>
+          <input matInput formControlName="identification" />
+          @if (playerForm.controls.identification.touched && playerForm.controls.identification.invalid) {
+            <mat-error>Enter an identification of up to 30 characters.</mat-error>
+          }
+        </mat-form-field>
+        <div class="flex gap-2">
+          <button mat-flat-button color="primary" type="submit" [disabled]="playerBusy">Register</button>
+          <button mat-button type="button" [disabled]="playerBusy" (click)="showPlayerForm = false">Cancel</button>
+        </div>
+      </form>
+    }
+  </div>
+</section>

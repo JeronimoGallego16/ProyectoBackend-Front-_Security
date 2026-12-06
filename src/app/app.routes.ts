@@ -102,8 +102,6 @@ export const routes: Routes = [
       },
       {
         path: 'matches',
-        canActivate: [roleGuard],
-        data: { requiredRole: 'ADMIN' },
         loadComponent: () =>
           import('./pages/business/matches/matches.component').then(
             (m) => m.MatchesComponent
@@ -116,6 +114,40 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/business/annotations/annotations.component').then(
             (m) => m.AnnotationsComponent
+          ),
+      },
+      {
+        path: 'matches/:id/positions',
+        loadComponent: () =>
+          import('./pages/business/positions/positions.component').then(
+            (m) => m.PositionsComponent
+          ),
+      },
+      {
+        path: 'bets',
+        canActivate: [roleGuard],
+        data: { requiredRoles: ['FAN', 'ADMIN'] },
+        loadComponent: () =>
+          import('./pages/business/bets/bets.component').then(
+            (m) => m.BetsComponent
+          ),
+      },
+      {
+        path: 'fan/teams',
+        canActivate: [roleGuard],
+        data: { requiredRoles: ['FAN', 'ADMIN'] },
+        loadComponent: () =>
+          import('./pages/business/fan-teams/fan-teams.component').then(
+            (m) => m.FanTeamsComponent
+          ),
+      },
+      {
+        path: 'admin/bets/settlement',
+        canActivate: [roleGuard],
+        data: { requiredRole: 'ADMIN' },
+        loadComponent: () =>
+          import('./pages/business/bet-settlement/bet-settlement.component').then(
+            (m) => m.BetSettlementComponent
           ),
       },
       {

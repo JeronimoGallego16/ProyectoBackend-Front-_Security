@@ -50,6 +50,8 @@
     title="Team details"
     [data]="selectedTeam"
     [fields]="detailFields"
+    [actions]="[{ label: 'View fans', icon: 'groups', color: 'primary' }]"
+    (action)="onDetailAction($event)"
     (close)="onCloseDetail()"
   ></app-detail-dialog>
 </div>

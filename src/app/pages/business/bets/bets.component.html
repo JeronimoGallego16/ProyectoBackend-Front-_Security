@@ -1,0 +1,103 @@
+<div class="p-6">
+  <div class="mb-4">
+    <h1 class="text-2xl font-bold text-gray-800">Bets</h1>
+    <p class="text-sm text-gray-500">
+      Place bets on available matches and review your betting history.
+    </p>
+  </div>
+
+  @if (pageLoadError) {
+    <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {{ pageLoadError }}
+    </div>
+  }
+
+  @if (!hasActivePaymentMethods && !isLoading) {
+    <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+      You do not have active payment methods. Please request or manage one through Postman before placing a bet.
+    </div>
+  }
+
+  @if (showBetForm && selectedMatch) {
+    <div class="mb-6">
+      <div class="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+        Placing bet for {{ selectedMatchLabel }}.
+      </div>
+      @if (formError) {
+        <div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {{ formError }}
+        </div>
+      }
+      <app-dynamic-form
+        [form]="betForm"
+        [fields]="betFields"
+        [isEditing]="false"
+        [isLoading]="isSubmitting"
+        (submitted)="onSubmitBet()"
+        (cancelled)="cancelBetForm()"
+      ></app-dynamic-form>
+    </div>
+  }
+
+  @if (isLoading) {
+    <div class="flex justify-center py-6">
+      <mat-spinner diameter="40"></mat-spinner>
+    </div>
+  } @else {
+    <section class="mb-8">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-gray-800">Available matches</h2>
+        <span class="text-sm text-gray-500">{{ availableMatches.length }} match(es)</span>
+      </div>
+      <app-data-table
+        [data]="availableMatches"
+        [columns]="matchColumns"
+        [showActions]="true"
+        [actions]="matchActions"
+        [viewActionVisible]="() => false"
+        [editActionVisible]="() => false"
+        [deleteActionVisible]="() => false"
+        (customAction)="onMatchAction($event)"
+      ></app-data-table>
+    </section>
+
+    <section>
+      <div class="mb-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-gray-800">My bets</h2>
+          <p class="text-sm text-gray-500">Review your bets and cancel pending ones when allowed.</p>
+        </div>
+        <mat-form-field appearance="outline" class="w-full md:w-64">
+          <mat-label>Status filter</mat-label>
+          <mat-select
+            [value]="selectedStatusFilter"
+            (selectionChange)="onStatusFilterChange($event.value)"
+          >
+            @for (status of statusFilters; track status) {
+              <mat-option [value]="status">{{ status }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <app-data-table
+        [data]="filteredBets"
+        [columns]="betColumns"
+        [showActions]="true"
+        [actions]="betActions"
+        [viewActionVisible]="() => false"
+        [editActionVisible]="() => false"
+        [deleteActionVisible]="() => false"
+        (customAction)="onBetAction($event)"
+      ></app-data-table>
+    </section>
+  }
+
+  <app-confirm-dialog
+    [open]="confirmCancelOpen"
+    title="Cancel bet"
+    [message]="pendingCancelBet ? 'Are you sure you want to cancel bet #' + pendingCancelBet.betId + ' for match #' + pendingCancelBet.matchId + '?' : 'Are you sure?'"
+    [isLoading]="isCancelling"
+    (confirm)="onConfirmCancel()"
+    (cancel)="onCancelDialogClose()"
+  ></app-confirm-dialog>
+</div>

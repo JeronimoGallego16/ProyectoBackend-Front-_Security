@@ -1,10 +1,11 @@
-<div class="flex h-screen w-full items-center justify-center overflow-hidden p-2">
+<div class="flex min-h-screen w-full items-center justify-center overflow-auto p-2">
   <mat-card class="cardWithShadow overflow-hidden auth-card mx-auto mb-0">
     <div class="grid grid-cols-12 gap-6">
       <div class="lg:col-span-6 col-span-12 flex items-stretch">
         <div class="w-full p-10 flex flex-col justify-center aling-center">
           <div class="text-center">Sign in to your account</div>
 
+          @if (!needsOAuthProfile) {
           <form class="mt-8" [formGroup]="form" (ngSubmit)="submit()">
             <mat-label class="mat-subtitle-2 text-sm font-semibold mb-3 block text-start">Email</mat-label>
             <mat-form-field appearance="outline" class="w-full" color="primary">
@@ -92,6 +93,18 @@
               <div class="text-center text-sm mt-3">Signing in...</div>
             }
           </div>
+          } @else {
+            <form class="mt-8" [formGroup]="profileForm" (ngSubmit)="submitOAuthProfile()">
+              <p class="mb-4">Complete your account profile to continue.</p>
+              <app-profile-registration [form]="profileForm"></app-profile-registration>
+              <div class="flex gap-2">
+                <button mat-flat-button color="primary" type="submit" [disabled]="isOAuthLoading">
+                  @if (isOAuthLoading) { Signing in... } @else { Continue }
+                </button>
+                <button mat-stroked-button type="button" [disabled]="isOAuthLoading" (click)="cancelOAuthProfile()">Cancel</button>
+              </div>
+            </form>
+          }
 
           <span class="block font-medium text-center mt-6">New to Modernize?
             <a [routerLink]="['/authentication/register']" class="no-underline text-primary font-medium text-sm">

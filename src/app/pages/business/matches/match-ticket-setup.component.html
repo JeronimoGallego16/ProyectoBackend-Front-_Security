@@ -1,0 +1,56 @@
+<section class="mb-6 rounded border p-4" aria-label="Configuración de entradas">
+  <div class="flex justify-between">
+    <h2 class="text-xl font-semibold">Configurar entradas del partido #{{ match.matchId }}</h2>
+    <button type="button" (click)="closed.emit()" aria-label="Cerrar configuración">Cerrar</button>
+  </div>
+  @if (error) { <p class="text-red-700" role="alert">{{ error }}</p> }
+  @if (message) { <p role="status">{{ message }}</p> }
+
+  <h3 class="font-semibold mt-3">Crear escenario</h3>
+  <label>Nombre <input class="border p-2" [(ngModel)]="scenarioName" maxlength="150" [disabled]="busy"></label>
+  <label>Dirección <input class="border p-2" [(ngModel)]="address" maxlength="255" [disabled]="busy"></label>
+  <label>Ciudad <input class="border p-2" [(ngModel)]="city" maxlength="100" [disabled]="busy"></label>
+  <button class="border p-2" type="button" (click)="createScenario()" [disabled]="busy">Crear escenario</button>
+
+  <h3 class="font-semibold mt-3">Escenario del partido</h3>
+  <label>Escenario
+    <select class="border p-2" [(ngModel)]="selectedScenarioId" (ngModelChange)="loadLocalities()" [disabled]="busy">
+      <option [ngValue]="null">Selecciona un escenario</option>
+      @for (scenario of scenarios; track scenario.scenarioId) {
+        <option [ngValue]="scenario.scenarioId">{{ scenario.name }} - {{ scenario.city }} ({{ scenario.status }})</option>
+      }
+    </select>
+  </label>
+  <button class="border p-2" type="button" (click)="assignScenario()"
+    [disabled]="busy || selectedScenarioId === null || selectedScenarioId === match.scenarioId">Asignar al partido</button>
+  <p>Escenario asignado: {{ match.scenarioId ?? 'ninguno' }}. Cambiarlo afecta las compras futuras.</p>
+
+  @if (selectedScenarioId !== null) {
+    <h3 class="font-semibold mt-3">Localidades del escenario seleccionado</h3>
+    <p>Las localidades pertenecen al escenario y sus cambios también afectan a otros partidos que lo usen.</p>
+    @if (loadingLocalities) { <p>Cargando localidades...</p> }
+    @if (!loadingLocalities && !localitiesError && localities.length === 0) { <p>No hay localidades configuradas.</p> }
+    @for (locality of localities; track locality.localityId) {
+      <div class="mt-2 border p-2">
+        <strong>{{ locality.name }}</strong> ({{ locality.type }}, capacidad {{ locality.capacity }})
+        <label>Precio COP <input class="border p-2" type="text" [(ngModel)]="locality.ticketPrice" [disabled]="busy"></label>
+        <label>Estado
+          <select class="border p-2" [(ngModel)]="locality.status" [disabled]="busy">
+            <option value="ACTIVE">Activa</option><option value="INACTIVE">Inactiva</option>
+          </select>
+        </label>
+        <button class="border p-2" type="button" (click)="updateLocality(locality)" [disabled]="busy">Guardar localidad</button>
+      </div>
+    }
+    <h3 class="font-semibold mt-3">Crear localidad activa</h3>
+    <label>Nombre <input class="border p-2" [(ngModel)]="localityName" maxlength="100" [disabled]="busy"></label>
+    <label>Tipo
+      <select class="border p-2" [(ngModel)]="localityType" [disabled]="busy">
+        @for (type of types; track type) { <option [value]="type">{{ type }}</option> }
+      </select>
+    </label>
+    <label>Capacidad <input class="border p-2" type="number" min="1" step="1" [(ngModel)]="capacity" [disabled]="busy"></label>
+    <label>Precio COP <input class="border p-2" type="text" inputmode="decimal" [(ngModel)]="price" [disabled]="busy"></label>
+    <button class="border p-2" type="button" (click)="createLocality()" [disabled]="busy || loadingLocalities">Crear localidad</button>
+  }
+</section>

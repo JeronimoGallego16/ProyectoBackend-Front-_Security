@@ -23,6 +23,7 @@ import { CreateTeamDTO, UpdateTeamDTO } from 'src/app/models/dtos/business/team-
 import { FeedbackCase } from 'src/app/models/feedback-case';
 import { Team } from 'src/app/models/business/team.model';
 import { MaterialModule } from 'src/app/material.module';
+import { FanTeamService } from 'src/app/services/business/fan-team.service';
 import { FeedbackHandlerService } from 'src/app/services/feedback-handler.service';
 import { TeamService } from 'src/app/services/business/team.service';
 
@@ -85,6 +86,7 @@ export class TeamsComponent implements OnInit {
     { key: 'teamId', label: 'ID' },
     { key: 'name', label: 'Name' },
     { key: 'category', label: 'Category' },
+    { key: 'fans', label: 'Associated fans' },
   ];
 
   public teams: Team[] = [];
@@ -92,10 +94,12 @@ export class TeamsComponent implements OnInit {
   public showForm = false;
   public isEditing = false;
   public isLoading = false;
+  public isLoadingFans = false;
   public confirmDeleteOpen = false;
   public pendingDeleteTeam: Team | null = null;
   public detailOpen = false;
-  public selectedTeam: Team | null = null;
+  public selectedTeam: (Team & { fans?: string }) | null = null;
+  public selectedTeamFansLabel = 'No fans loaded.';
   private editingTeamId: number | null = null;
   private originalTeam: Team | null = null;
 
@@ -105,12 +109,15 @@ export class TeamsComponent implements OnInit {
    * @param formBuilder - Angular service used to build the form.
    * @param teamService - Service providing team data access.
    * @param feedbackHandlerService - Service used to publish toast feedback.
+   * @param router - Angular router used for team-related navigation.
+   * @param fanTeamService - Service providing fan-team association access.
    */
   constructor(
     private readonly formBuilder: FormBuilder,
     private readonly teamService: TeamService,
     private readonly feedbackHandlerService: FeedbackHandlerService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly fanTeamService: FanTeamService
   ) {
     this.teamForm = this.formBuilder.group({
       name: [
@@ -190,7 +197,8 @@ export class TeamsComponent implements OnInit {
    * @param team - Team selected from the table.
    */
   public onView(team: Team): void {
-    this.selectedTeam = team;
+    this.selectedTeam = { ...team, fans: 'Not loaded' };
+    this.selectedTeamFansLabel = 'No fans loaded.';
     this.detailOpen = true;
   }
 
@@ -201,11 +209,23 @@ export class TeamsComponent implements OnInit {
   }
 
   /**
+   * Handles actions emitted by the detail dialog.
+   *
+   * @param actionLabel - Label of the triggered action.
+   */
+  public onDetailAction(actionLabel: string): void {
+    if (actionLabel === 'View fans' && this.selectedTeam) {
+      this.loadTeamFans(this.selectedTeam.teamId);
+    }
+  }
+
+  /**
    * Closes the detail dialog and clears its selection.
    */
   public onCloseDetail(): void {
     this.detailOpen = false;
     this.selectedTeam = null;
+    this.selectedTeamFansLabel = 'No fans loaded.';
   }
 
   /**
@@ -328,6 +348,45 @@ export class TeamsComponent implements OnInit {
     this.editingTeamId = null;
     this.originalTeam = null;
     this.teamForm.reset({ name: '', category: '' });
+  }
+
+  /**
+   * Loads fans associated with a team for the admin detail view.
+   *
+   * @param teamId - Identifier of the selected team.
+   */
+  private loadTeamFans(teamId: number): void {
+    this.isLoadingFans = true;
+    this.selectedTeamFansLabel = 'Loading fans...';
+    if (this.selectedTeam) {
+      this.selectedTeam = { ...this.selectedTeam, fans: this.selectedTeamFansLabel };
+    }
+    this.fanTeamService
+      .findFansByTeam(teamId)
+      .pipe(finalize(() => (this.isLoadingFans = false)))
+      .subscribe({
+        next: (fans) => {
+          this.selectedTeamFansLabel =
+            fans.length > 0
+              ? fans.map((fan) => fan.fanUserId).join(', ')
+              : 'No fans associated with this team.';
+          if (this.selectedTeam) {
+            this.selectedTeam = { ...this.selectedTeam, fans: this.selectedTeamFansLabel };
+          }
+        },
+        error: (error: { status?: number; error?: { message?: string | string[] } }) => {
+          const message = error?.error?.message;
+          const detail = Array.isArray(message) ? message.join(' ') : message;
+          this.selectedTeamFansLabel = detail ?? 'Could not load fans for this team.';
+          if (this.selectedTeam) {
+            this.selectedTeam = { ...this.selectedTeam, fans: this.selectedTeamFansLabel };
+          }
+          this.feedbackHandlerService.error(
+            String(error?.status ?? FeedbackCase.SERVER_ERROR),
+            this.selectedTeamFansLabel
+          );
+        },
+      });
   }
 
   /**

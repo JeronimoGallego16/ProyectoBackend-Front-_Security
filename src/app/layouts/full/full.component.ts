@@ -232,8 +232,11 @@ export class FullComponent implements OnInit {
       next: (roles) => {
         this.navItems = navItems.filter(
           (item) =>
-            !item.requiredRole ||
-            this.authorizationService.hasRole(roles, item.requiredRole)
+            (!item.requiredRole && !item.requiredRoles) ||
+            (item.requiredRole &&
+              this.authorizationService.hasRole(roles, item.requiredRole)) ||
+            (item.requiredRoles &&
+              this.authorizationService.hasAnyRole(roles, item.requiredRoles))
         );
       },
       error: (error: unknown) => {

@@ -75,6 +75,20 @@ ajusta `apiUrl` si el backend de seguridad no está disponible en
 `http://localhost:8181` y `bussinesApiUrl` si el microservicio de negocio no
 está disponible en `http://localhost:3000`.
 
+El registro público requiere elegir entre Fan y Player. Para Player se
+solicitan apellido, fecha de nacimiento, género e identificación. En el primer
+acceso con OAuth se solicitan esos datos únicamente si la cuenta aún no existe
+en seguridad; los accesos posteriores conservan el flujo habitual. Este proceso
+requiere una versión de `ms_security` que admita `profileType` y `player`, y
+la integración de perfiles de negocio configurada en los servicios backend.
+En **My profile**, cada usuario autenticado puede consultar sus perfiles de
+Fan y Player y agregar el que le falte. Para registrar un jugador después del
+alta se solicitan sus seis datos, incluidos nombre y correo; el correo se
+precarga desde la sesión y el nombre se precarga si la sesión lo proporciona.
+El usuario CONSULTOR necesita los permisos `GET` y `POST` para
+`/api/fans/me` y `/api/players/me` en `ms_security`; reinicia seguridad con
+el seeder habilitado para aplicar esos permisos.
+
 El script de inicio configura Firebase para el backend con el proyecto
 `oauthbackend-28668` y espera el archivo
 `firebase-credentials.json` en la carpeta superior que contiene los tres
@@ -92,7 +106,13 @@ abre una ventana independiente para cada servicio:
 | --- | --- |
 | Frontend Angular | `http://localhost:4200` |
 | Backend de seguridad | `http://localhost:8181` |
+| Backend de negocio | `http://localhost:3000` |
 | Notificaciones | `http://localhost:8000` |
+
+En cada inicio, el script genera un secreto aleatorio y lo proporciona a
+seguridad como `BUSINESS_SERVICE_TOKEN` y a negocio como
+`INTERNAL_SERVICE_TOKEN`. No lo guarda en archivos. Ambos backends deben
+iniciarse desde el mismo script para compartirlo.
 
 Para detener un servicio, cierra su ventana de terminal. El script no instala
 dependencias ni inicia MySQL; esos pasos deben completarse previamente.

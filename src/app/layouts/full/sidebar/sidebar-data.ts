@@ -70,7 +70,6 @@ export const navItems: NavItem[] = [
     displayName: 'Matches',
     iconName: 'solar:calendar-mark-line-duotone',
     route: '/matches',
-    requiredRole: 'ADMIN',
   },
   {
     displayName: 'Tournaments',
@@ -88,6 +87,24 @@ export const navItems: NavItem[] = [
     displayName: 'Registrations',
     iconName: 'solar:clipboard-list-line-duotone',
     route: '/registrations',
+    requiredRole: 'ADMIN',
+  },
+  {
+    displayName: 'Bets',
+    iconName: 'solar:ticket-line-duotone',
+    route: '/bets',
+    requiredRoles: ['FAN', 'ADMIN'],
+  },
+  {
+    displayName: 'My Teams',
+    iconName: 'solar:heart-line-duotone',
+    route: '/fan/teams',
+    requiredRoles: ['FAN', 'ADMIN'],
+  },
+  {
+    displayName: 'Bet Settlement',
+    iconName: 'solar:wallet-money-line-duotone',
+    route: '/admin/bets/settlement',
     requiredRole: 'ADMIN',
   },
 ];

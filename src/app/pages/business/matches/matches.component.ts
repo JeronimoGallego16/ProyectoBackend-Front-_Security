@@ -36,6 +36,9 @@ import { PhaseService } from 'src/app/services/phase.service';
 import { TeamSportService } from 'src/app/services/business/team-sport.service';
 import { TeamService } from 'src/app/services/business/team.service';
 import { TournamentService } from 'src/app/services/tournament.service';
+import { AuthorizationService } from 'src/app/services/security/authorization.service';
+import { TicketPurchaseComponent } from './ticket-purchase.component';
+import { MatchTicketSetupComponent } from './match-ticket-setup.component';
 
 interface PreviousRoundQualifiers {
   homeTeamId: number | null;
@@ -58,6 +61,8 @@ interface PreviousRoundQualifiers {
     DynamicFormComponent,
     ConfirmDialogComponent,
     DetailDialogComponent,
+    TicketPurchaseComponent,
+    MatchTicketSetupComponent,
   ],
   templateUrl: './matches.component.html',
   styleUrls: ['./matches.component.scss'],
@@ -163,11 +168,30 @@ export class MatchesComponent implements OnInit {
       label: 'Register result',
       icon: 'sports_score',
       color: 'primary',
+      visible: () => this.isAdmin,
     },
     {
       label: 'Annotations',
       icon: 'edit_note',
       color: 'primary',
+      visible: () => this.isAdmin,
+    },
+    {
+      label: 'Live positions',
+      icon: 'sports_soccer',
+      color: 'primary',
+    },
+    {
+      label: 'Comprar entradas',
+      icon: 'confirmation_number',
+      color: 'primary',
+      visible: (row: Match) => row.state === 'PROGRAMMED',
+    },
+    {
+      label: 'Configurar entradas',
+      icon: 'settings',
+      color: 'primary',
+      visible: () => this.isAdmin,
     },
   ];
 
@@ -195,6 +219,10 @@ export class MatchesComponent implements OnInit {
   public detailOpen = false;
   public selectedMatch: Match | null = null;
   public submissionError: string | null = null;
+  public isAdmin = false;
+  public readonly isAdminAction = (): boolean => this.isAdmin;
+  public purchaseMatch: Match | null = null;
+  public setupMatch: Match | null = null;
   private readonly phasesById = new Map<number, Phase>();
   private readonly tournamentsById = new Map<number, Tournament>();
   private teams: Team[] = [];
@@ -218,7 +246,8 @@ export class MatchesComponent implements OnInit {
     private readonly tournamentService: TournamentService,
     private readonly phaseService: PhaseService,
     private readonly feedbackHandlerService: FeedbackHandlerService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly authorizationService: AuthorizationService
   ) {
     this.matchForm = this.formBuilder.group({
       duration: [
@@ -295,7 +324,15 @@ export class MatchesComponent implements OnInit {
    * Loads the match collection when the page is initialized.
    */
   public ngOnInit(): void {
-    this.loadMatchOptions();
+    this.authorizationService.getCurrentUserRoles().subscribe({
+      next: (roles) => {
+        this.isAdmin = this.authorizationService.hasRole(roles, 'ADMIN');
+        if (this.isAdmin) this.loadMatchOptions();
+      },
+      error: () => this.feedbackHandlerService.error(
+        String(FeedbackCase.SERVER_ERROR), 'Could not load permissions.'
+      ),
+    });
     this.loadMatches();
   }
 
@@ -633,6 +670,21 @@ export class MatchesComponent implements OnInit {
   }
 
   public onCustomAction(event: { action: string; row: Match }): void {
+    if (event.action === 'Configurar entradas') {
+      this.purchaseMatch = null;
+      this.setupMatch = event.row;
+      return;
+    }
+    if (event.action === 'Comprar entradas') {
+      this.setupMatch = null;
+      this.purchaseMatch = event.row;
+      return;
+    }
+
+    if (event.action === 'Live positions') {
+      this.router.navigate(['/matches', event.row.matchId, 'positions']);
+      return;
+    }
     if (event.action === 'Annotations') {
       this.router.navigate([
         '/matches',
@@ -661,6 +713,10 @@ export class MatchesComponent implements OnInit {
         event.row.awayScore == null ? '' : String(event.row.awayScore),
     });
     this.showResultForm = true;
+  }
+
+  public onScenarioAssigned(scenarioId: number): void {
+    if (this.setupMatch) this.setupMatch.scenarioId = scenarioId;
   }
 
   public onSubmitResult(): void {

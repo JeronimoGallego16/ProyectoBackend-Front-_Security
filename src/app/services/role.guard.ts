@@ -11,14 +11,28 @@ export const roleGuard: CanActivateFn = (route, state) => {
   const authorizationService = inject(AuthorizationService);
   const router = inject(Router);
   const requiredRole = route.data['requiredRole'];
+  const requiredRoles = route.data['requiredRoles'];
+  const hasRequiredRole =
+    typeof requiredRole === 'string' && requiredRole.trim().length > 0;
+  const hasRequiredRoles =
+    Array.isArray(requiredRoles) &&
+    requiredRoles.every(
+      (role: unknown): role is string =>
+        typeof role === 'string' && role.trim().length > 0
+    ) &&
+    requiredRoles.length > 0;
 
-  if (typeof requiredRole !== 'string' || !requiredRole.trim()) {
-    throw new Error('A non-empty requiredRole must be configured for roleGuard.');
+  if (!hasRequiredRole && !hasRequiredRoles) {
+    throw new Error(
+      'A non-empty requiredRole or requiredRoles must be configured for roleGuard.'
+    );
   }
 
   return authorizationService.getCurrentUserRoles().pipe(
     map((roles) => {
-      const allowed = authorizationService.hasRole(roles, requiredRole);
+      const allowed = hasRequiredRoles
+        ? authorizationService.hasAnyRole(roles, requiredRoles)
+        : authorizationService.hasRole(roles, requiredRole);
 
       return allowed
         ? true

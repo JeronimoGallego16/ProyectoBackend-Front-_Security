@@ -40,4 +40,25 @@ describe('AuthService logout', () => {
     request.flush(null, { status: 204, statusText: 'No Content' });
     expect(completed).toBeTrue();
   });
+
+  it('sends the selected player profile during registration', () => {
+    const registration = {
+      name: 'Ana',
+      email: 'ana@example.com',
+      password: 'Password1!',
+      profileType: 'PLAYER' as const,
+      player: {
+        lastName: 'Smith',
+        birthDate: '2000-01-01',
+        gender: 'OTHER' as const,
+        identification: '123',
+      },
+    };
+    authService.register(registration).subscribe();
+    http.expectOne(`${authUrl}/csrf`).flush({ token: 'csrf-token' });
+    const request = http.expectOne(`${authUrl}/register`);
+    expect(request.request.body).toEqual(registration);
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne(`${authUrl}/session`).flush({ id: 1, name: 'Ana', email: 'ana@example.com' });
+  });
 });
