@@ -1,6 +1,7 @@
 export interface ChatConversation {
   conversationId: number;
   otherUserId: string;
+  otherUserName: string;
   createdAt: string;
 }
 
@@ -25,4 +26,12 @@ export interface SendChatMessageRequest {
 export interface SendChatMessageAcknowledgement {
   message: ChatMessage;
   recipientOnline: boolean;
+}
+
+export interface ChatMessageNotification {
+  messageId: number;
+  conversationId: number;
+  senderName: string;
+  content: string;
+  sentAt: string;
 }

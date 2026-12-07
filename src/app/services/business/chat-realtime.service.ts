@@ -1,5 +1,5 @@
 import { Injectable, NgZone } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { io, Socket } from 'socket.io-client';
 import {
   ChatMessage,
@@ -51,59 +51,66 @@ function socketErrorMessage(value: unknown): string {
 
 @Injectable({ providedIn: 'root' })
 export class ChatRealtimeService {
+  private session: ChatSocketSession | null = null;
+
   constructor(private readonly zone: NgZone) {}
 
   public connect(): ChatSocketSession {
+    if (this.session) {
+      return this.session;
+    }
+
     const socket = io(`${environment.bussinesApiUrl}/chat`, {
       withCredentials: true,
     });
-
-    const events = new Observable<ChatSocketEvent>((observer) => {
-      const onConnect = (): void =>
-        this.zone.run(() => observer.next({ type: 'connected' }));
-      const onDisconnect = (): void =>
-        this.zone.run(() => observer.next({ type: 'disconnected' }));
-      const onConnectError = (error: Error): void =>
-        this.zone.run(() =>
-          observer.next({
+    const subject = new Subject<ChatSocketEvent>();
+    const onConnect = (): void =>
+      this.zone.run(() => subject.next({ type: 'connected' }));
+    const onDisconnect = (): void =>
+      this.zone.run(() => subject.next({ type: 'disconnected' }));
+    const onConnectError = (error: Error): void =>
+      this.zone.run(() =>
+        subject.next({
+          type: 'error',
+          message: error.message || 'Unable to connect to private chat.',
+        })
+      );
+    const onMessage = (value: unknown): void => {
+      this.zone.run(() => {
+        if (!isChatMessage(value)) {
+          subject.next({
             type: 'error',
-            message: error.message || 'Unable to connect to private chat.',
-          })
-        );
-      const onMessage = (value: unknown): void => {
-        this.zone.run(() => {
-          if (!isChatMessage(value)) {
-            observer.next({
-              type: 'error',
-              message: 'The chat service returned an invalid message.',
-            });
-            return;
-          }
-          observer.next({ type: 'message', message: value });
-        });
-      };
+            message: 'The chat service returned an invalid message.',
+          });
+          return;
+        }
+        subject.next({ type: 'message', message: value });
+      });
+    };
 
-      socket.on('connect', onConnect);
-      socket.on('disconnect', onDisconnect);
-      socket.on('connect_error', onConnectError);
-      socket.on('chat.message', onMessage);
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    socket.on('connect_error', onConnectError);
+    socket.on('chat.message', onMessage);
 
-      return () => {
+    const session: ChatSocketSession = {
+      socket,
+      events: subject.asObservable(),
+      disconnect: () => {
+        if (this.session !== session) {
+          return;
+        }
         socket.off('connect', onConnect);
         socket.off('disconnect', onDisconnect);
         socket.off('connect_error', onConnectError);
         socket.off('chat.message', onMessage);
-      };
-    });
-
-    return {
-      socket,
-      events,
-      disconnect: () => {
-        socket.removeAllListeners();
         socket.disconnect();
+        this.session = null;
+        subject.complete();
       },
     };
+    this.session = session;
+    return session;
   }
 
   public sendMessage(

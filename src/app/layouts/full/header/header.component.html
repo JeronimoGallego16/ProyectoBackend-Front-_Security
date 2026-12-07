@@ -10,6 +10,48 @@
 
   <span class="flex-auto"></span>
 
+  <button
+    mat-icon-button
+    type="button"
+    [matMenuTriggerFor]="chatNotificationsMenu"
+    [attr.aria-label]="chatNotifications.length + ' unread chat messages'"
+  >
+    <mat-icon
+      [matBadge]="chatNotifications.length"
+      [matBadgeHidden]="chatNotifications.length === 0"
+      matBadgeColor="warn"
+      matBadgeSize="small"
+      aria-hidden="true"
+    >notifications</mat-icon>
+  </button>
+  <mat-menu #chatNotificationsMenu="matMenu" class="cardWithShadow">
+    @if (chatNotificationsError) {
+      <button mat-menu-item type="button" disabled>
+        {{ chatNotificationsError }}
+      </button>
+    } @else if (chatNotifications.length === 0) {
+      <button mat-menu-item type="button" disabled>No new messages</button>
+    } @else {
+      @for (notification of chatNotifications; track notification.messageId) {
+        <button
+          mat-menu-item
+          type="button"
+          (click)="openChatNotification(notification)"
+        >
+          <mat-icon>chat_bubble_outline</mat-icon>
+          <span>
+            <span class="block font-medium">{{ notification.senderName }}</span>
+            <span class="block max-w-64 truncate text-xs">{{ notification.content }}</span>
+          </span>
+        </button>
+      }
+    }
+    <button mat-menu-item type="button" (click)="openAllChatMessages()">
+      <mat-icon>forum</mat-icon>
+      <span>Open private chat</span>
+    </button>
+  </mat-menu>
+
   <button mat-icon-button extended [matMenuTriggerFor]="profilemenu" aria-label="Profile menu"
     class="flex! items-center justify-center profile-btn-dd">
     @if (profileImageUrl) {

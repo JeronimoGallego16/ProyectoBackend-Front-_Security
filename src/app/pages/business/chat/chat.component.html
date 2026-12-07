@@ -85,10 +85,10 @@
               (click)="selectConversation(conversation)"
             >
               <span class="conversation-avatar" aria-hidden="true">
-                {{ conversation.otherUserId.slice(0, 1) }}
+                {{ conversation.otherUserName.slice(0, 1) }}
               </span>
               <span class="min-w-0 flex-1 text-left">
-                <span class="block truncate font-medium">User #{{ conversation.otherUserId }}</span>
+                <span class="block truncate font-medium">{{ conversation.otherUserName }}</span>
                 <span class="block text-xs text-gray-500">
                   Started {{ conversation.createdAt | date: 'mediumDate' }}
                 </span>
@@ -104,10 +104,10 @@
       @if (selectedConversation; as conversation) {
         <header class="chat-header">
           <span class="conversation-avatar" aria-hidden="true">
-            {{ conversation.otherUserId.slice(0, 1) }}
+            {{ conversation.otherUserName.slice(0, 1) }}
           </span>
           <div>
-            <h2 class="font-semibold text-gray-800">User #{{ conversation.otherUserId }}</h2>
+            <h2 class="font-semibold text-gray-800">{{ conversation.otherUserName }}</h2>
             <p class="text-xs text-gray-500">Private one-to-one conversation</p>
           </div>
         </header>

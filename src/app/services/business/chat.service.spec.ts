@@ -35,6 +35,7 @@ describe('ChatService', () => {
     request.flush({
       conversationId: 12,
       otherUserId: '456',
+      otherUserName: 'Other User',
       createdAt: '2026-12-06T21:00:00.000Z',
     });
   });

@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  OnDestroy,
   OnInit,
   Output,
   EventEmitter,
@@ -15,7 +16,9 @@ import { FeedbackHandlerService } from 'src/app/services/feedback-handler.servic
 import { FeedbackCase } from 'src/app/models/feedback-case';
 import { ProfileService } from 'src/app/services/security/profile.service';
 import { Profile } from 'src/app/models/security/profile.model';
-import { catchError, of } from 'rxjs';
+import { catchError, of, Subscription } from 'rxjs';
+import { ChatMessageNotification } from 'src/app/models/business/chat.model';
+import { ChatNotificationsService } from 'src/app/services/business/chat-notifications.service';
 
 @Component({
   selector: 'app-header',
@@ -25,41 +28,84 @@ import { catchError, of } from 'rxjs';
   templateUrl: './header.component.html',
   encapsulation: ViewEncapsulation.None
 })
-export class HeaderComponent implements OnInit {
+export class HeaderComponent implements OnInit, OnDestroy {
   @Input() showToggle = true;
   @Output() toggleMobileNav = new EventEmitter<void>();
   isLoggingOut = false;
   public profileImageUrl: string | null = null;
+  public chatNotifications: ChatMessageNotification[] = [];
+  public chatNotificationsError: string | null = null;
   private currentUserId: number | null = null;
+  private readonly subscriptions = new Subscription();
 
   constructor(
     private readonly authService: AuthService,
     private readonly profileService: ProfileService,
     private readonly router: Router,
-    private readonly feedbackHandlerService: FeedbackHandlerService
+    private readonly feedbackHandlerService: FeedbackHandlerService,
+    private readonly chatNotificationsService: ChatNotificationsService
   ) {}
 
   public ngOnInit(): void {
-    this.profileService.profileChanges$.subscribe((profile) => {
-      if (profile?.userId === this.currentUserId) {
-        this.setProfileImage(profile);
-      }
-    });
-    this.authService.getSession().pipe(
-      catchError(() => of(null))
-    ).subscribe((session) => {
-      if (!session) {
-        this.currentUserId = null;
-        this.setProfileImage(null);
-        return;
-      }
+    this.subscriptions.add(
+      this.chatNotificationsService.notifications$.subscribe(
+        (notifications) => (this.chatNotifications = notifications)
+      )
+    );
+    this.subscriptions.add(
+      this.chatNotificationsService.error$.subscribe(
+        (error) => (this.chatNotificationsError = error)
+      )
+    );
+    this.subscriptions.add(
+      this.profileService.profileChanges$.subscribe((profile) => {
+        if (profile?.userId === this.currentUserId) {
+          this.setProfileImage(profile);
+        }
+      })
+    );
+    this.subscriptions.add(
+      this.authService
+        .getSession()
+        .pipe(catchError(() => of(null)))
+        .subscribe((session) => {
+          if (!session) {
+            this.currentUserId = null;
+            this.setProfileImage(null);
+            this.chatNotificationsService.stop();
+            return;
+          }
 
-      this.currentUserId = session.id;
-      this.setProfileImage(null);
-      this.profileService.findByUserId(session.id).pipe(
-        catchError(() => of(null))
-      ).subscribe((profile) => this.setProfileImage(profile));
+          this.currentUserId = session.id;
+          this.chatNotificationsService.start(session.id);
+          this.setProfileImage(null);
+          this.subscriptions.add(
+            this.profileService
+              .findByUserId(session.id)
+              .pipe(catchError(() => of(null)))
+              .subscribe((profile) => this.setProfileImage(profile))
+          );
+        })
+    );
+  }
+
+  public ngOnDestroy(): void {
+    this.subscriptions.unsubscribe();
+    this.chatNotificationsService.stop();
+  }
+
+  public openChatNotification(notification: ChatMessageNotification): void {
+    this.chatNotificationsService.setActiveConversation(
+      notification.conversationId
+    );
+    void this.router.navigate(['/chat'], {
+      queryParams: { conversationId: notification.conversationId },
     });
+  }
+
+  public openAllChatMessages(): void {
+    this.chatNotificationsService.clearAll();
+    void this.router.navigate(['/chat']);
   }
 
   private setProfileImage(profile: Profile | null): void {

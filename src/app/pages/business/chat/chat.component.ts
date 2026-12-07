@@ -14,6 +14,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { MaterialModule } from 'src/app/material.module';
 import { AuthService } from 'src/app/services/security/auth.service';
@@ -26,6 +27,7 @@ import {
   ChatSocketSession,
 } from 'src/app/services/business/chat-realtime.service';
 import { ChatService } from 'src/app/services/business/chat.service';
+import { ChatNotificationsService } from 'src/app/services/business/chat-notifications.service';
 
 @Component({
   selector: 'app-chat',
@@ -63,13 +65,16 @@ export class ChatComponent implements OnInit, OnDestroy {
   private socketSession: ChatSocketSession | null = null;
   private conversationsRequest: Subscription | null = null;
   private historyRequest: Subscription | null = null;
+  private requestedConversationId: number | null = null;
 
   constructor(
     private readonly formBuilder: FormBuilder,
     private readonly chatService: ChatService,
     private readonly realtimeService: ChatRealtimeService,
     private readonly changeDetector: ChangeDetectorRef,
-    authService: AuthService
+    authService: AuthService,
+    private readonly route: ActivatedRoute,
+    private readonly chatNotificationsService: ChatNotificationsService
   ) {
     this.currentUserId = String(authService.getCurrentSession()?.id ?? '');
     this.recipientForm = this.formBuilder.group({
@@ -98,6 +103,19 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   public ngOnInit(): void {
+    this.chatNotificationsService.clearAll();
+    this.subscriptions.add(
+      this.route.queryParamMap.subscribe((params) => {
+        const requestedId = Number(params.get('conversationId'));
+        this.requestedConversationId =
+          Number.isSafeInteger(requestedId) && requestedId > 0
+            ? requestedId
+            : null;
+        if (this.conversations.length > 0) {
+          this.selectRequestedConversation();
+        }
+      })
+    );
     this.loadConversations();
     this.socketSession = this.realtimeService.connect();
     this.subscriptions.add(
@@ -121,13 +139,16 @@ export class ChatComponent implements OnInit, OnDestroy {
         },
       })
     );
+    if (this.socketSession.socket.connected) {
+      this.connectionStatus = 'connected';
+    }
   }
 
   public ngOnDestroy(): void {
     this.conversationsRequest?.unsubscribe();
     this.historyRequest?.unsubscribe();
     this.subscriptions.unsubscribe();
-    this.socketSession?.disconnect();
+    this.chatNotificationsService.setActiveConversation(null);
   }
 
   public startConversation(): void {
@@ -166,6 +187,9 @@ export class ChatComponent implements OnInit, OnDestroy {
 
     this.historyRequest?.unsubscribe();
     this.selectedConversation = conversation;
+    this.chatNotificationsService.setActiveConversation(
+      conversation.conversationId
+    );
     this.messages = [];
     this.nextBeforeMessageId = null;
     this.isLoadingOlderMessages = false;
@@ -289,18 +313,10 @@ export class ChatComponent implements OnInit, OnDestroy {
       next: (conversations) => {
         this.conversations = conversations;
         this.isLoadingConversations = false;
-        const selectedConversation = selectConversationId
-          ? conversations.find(
-              (conversation) =>
-                conversation.conversationId === selectConversationId
-            )
-          : this.selectedConversation
-            ? conversations.find(
-                (conversation) =>
-                  conversation.conversationId ===
-                  this.selectedConversation?.conversationId
-              )
-            : conversations[0];
+        const selectedConversation = this.resolveSelectedConversation(
+          conversations,
+          selectConversationId
+        );
 
         if (selectedConversation) {
           this.selectConversation(selectedConversation);
@@ -319,6 +335,33 @@ export class ChatComponent implements OnInit, OnDestroy {
         );
       },
     });
+  }
+
+  private selectRequestedConversation(): void {
+    if (!this.requestedConversationId) {
+      return;
+    }
+    const conversation = this.conversations.find(
+      (item) => item.conversationId === this.requestedConversationId
+    );
+    if (conversation) {
+      this.selectConversation(conversation);
+    }
+  }
+
+  private resolveSelectedConversation(
+    conversations: ChatConversation[],
+    selectConversationId?: number
+  ): ChatConversation | undefined {
+    const preferredId =
+      selectConversationId ??
+      this.requestedConversationId ??
+      this.selectedConversation?.conversationId;
+    return preferredId
+      ? conversations.find(
+          (conversation) => conversation.conversationId === preferredId
+        )
+      : conversations[0];
   }
 
   private loadMessages(conversationId: number): void {
