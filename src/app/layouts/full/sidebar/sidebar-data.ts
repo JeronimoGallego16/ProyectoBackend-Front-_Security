@@ -72,6 +72,11 @@ export const navItems: NavItem[] = [
     route: '/matches',
   },
   {
+    displayName: 'Private Chat',
+    iconName: 'solar:chat-round-dots-line-duotone',
+    route: '/chat',
+  },
+  {
     displayName: 'Tournaments',
     iconName: 'solar:cup-star-line-duotone',
     route: '/tournaments',

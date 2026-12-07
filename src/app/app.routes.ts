@@ -108,6 +108,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'chat',
+        loadComponent: () =>
+          import('./pages/business/chat/chat.component').then(
+            (m) => m.ChatComponent
+          ),
+      },
+      {
         path: 'matches/:id/annotations',
         canActivate: [roleGuard],
         data: { requiredRole: 'ADMIN' },

@@ -51,6 +51,8 @@ interface ApiError {
   styleUrls: ['./bets.component.scss'],
 })
 export class BetsComponent implements OnInit {
+  public readonly hideDefaultTableActions = (_row: object): boolean => false;
+
   /** Columns displayed for available matches. */
   public readonly matchColumns: TableColumn[] = [
     { field: 'matchId', header: 'ID' },

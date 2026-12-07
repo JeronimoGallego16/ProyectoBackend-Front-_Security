@@ -54,9 +54,9 @@
         [columns]="matchColumns"
         [showActions]="true"
         [actions]="matchActions"
-        [viewActionVisible]="() => false"
-        [editActionVisible]="() => false"
-        [deleteActionVisible]="() => false"
+        [viewActionVisible]="hideDefaultTableActions"
+        [editActionVisible]="hideDefaultTableActions"
+        [deleteActionVisible]="hideDefaultTableActions"
         (customAction)="onMatchAction($event)"
       ></app-data-table>
     </section>
@@ -84,9 +84,9 @@
         [columns]="betColumns"
         [showActions]="true"
         [actions]="betActions"
-        [viewActionVisible]="() => false"
-        [editActionVisible]="() => false"
-        [deleteActionVisible]="() => false"
+        [viewActionVisible]="hideDefaultTableActions"
+        [editActionVisible]="hideDefaultTableActions"
+        [deleteActionVisible]="hideDefaultTableActions"
         (customAction)="onBetAction($event)"
       ></app-data-table>
     </section>
