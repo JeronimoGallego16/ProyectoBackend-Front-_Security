@@ -102,17 +102,27 @@ Con las carpetas ubicadas como en la estructura anterior y los requisitos
 instalados, ejecuta `iniciar-servicios.bat` desde este repositorio. El script
 abre una ventana independiente para cada servicio:
 
-| Servicio | URL local |
-| --- | --- |
-| Frontend Angular | `http://localhost:4200` |
-| Backend de seguridad | `http://localhost:8181` |
-| Backend de negocio | `http://localhost:3000` |
-| Notificaciones | `http://localhost:8000` |
+| Servicio | URL local | URL pública |
+| --- | --- | --- |
+| Frontend Angular | `http://localhost:4200` | — |
+| Backend de seguridad | `http://localhost:8181` | — |
+| Backend de negocio | `http://localhost:3000` | ngrok (ver ventana de ngrok) |
+| Notificaciones | `http://localhost:8000` | — |
 
 En cada inicio, el script genera un secreto aleatorio y lo proporciona a
 seguridad como `BUSINESS_SERVICE_TOKEN` y a negocio como
 `INTERNAL_SERVICE_TOKEN`. No lo guarda en archivos. Ambos backends deben
 iniciarse desde el mismo script para compartirlo.
+
+**Requisito adicional:** ngrok debe estar instalado y disponible en PATH.
+Descárgalo desde [https://ngrok.com/download](https://ngrok.com/download).
+
+El script automáticamente:
+1. Verifica que ngrok esté disponible en PATH.
+2. Inicia ngrok en una ventana independiente para exponer el backend de negocio
+   en el puerto `3000`.
+3. Ve a la ventana de ngrok para obtener la URL pública que puedes compartir
+   con clientes externos.
 
 Para detener un servicio, cierra su ventana de terminal. El script no instala
 dependencias ni inicia MySQL; esos pasos deben completarse previamente.
@@ -168,4 +178,34 @@ Al agregar un nuevo servicio, se actualizará este README con su responsabilidad
 tecnologías, requisitos, configuración, dependencias e instrucciones de
 ejecución.
 
-.\iniciar-servicios.bat
+## Exponer servicios públicamente con ngrok
+
+El script `iniciar-servicios.bat` incluye ngrok para exponer el backend de
+negocio públicamente. Después de ejecutar el script:
+
+1. Busca la ventana de ngrok que se abrirá automáticamente.
+2. Verás una URL pública similar a:
+   ```
+   https://1a2b3c4d-5e6f.ngrok-free.app → http://localhost:3000
+   ```
+3. Usa esta URL en lugar de `http://localhost:3000` para acceder desde
+   dispositivos externos o en producción.
+
+**Autenticación ngrok (opcional pero recomendado):**
+
+Para obtener una URL permanente y mejor seguridad, autentica ngrok con tu
+cuenta:
+
+```bash
+ngrok config add-authtoken YOUR_AUTH_TOKEN
+```
+
+Obtén tu token en [https://dashboard.ngrok.com](https://dashboard.ngrok.com).
+
+Luego, usa el comando:
+```bash
+ngrok http 3000
+```
+
+Si prefieres no usar ngrok, elimina la línea correspondiente en
+`iniciar-servicios.bat`.

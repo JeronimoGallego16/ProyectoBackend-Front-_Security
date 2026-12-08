@@ -39,6 +39,7 @@ import { TournamentService } from 'src/app/services/tournament.service';
 import { AuthorizationService } from 'src/app/services/security/authorization.service';
 import { TicketPurchaseComponent } from './ticket-purchase.component';
 import { MatchTicketSetupComponent } from './match-ticket-setup.component';
+import { PurchaseHistoryComponent } from './purchase-history.component';
 
 interface PreviousRoundQualifiers {
   homeTeamId: number | null;
@@ -63,6 +64,7 @@ interface PreviousRoundQualifiers {
     DetailDialogComponent,
     TicketPurchaseComponent,
     MatchTicketSetupComponent,
+    PurchaseHistoryComponent,
   ],
   templateUrl: './matches.component.html',
   styleUrls: ['./matches.component.scss'],
@@ -180,6 +182,8 @@ export class MatchesComponent implements OnInit {
       label: 'Live positions',
       icon: 'sports_soccer',
       color: 'primary',
+      disabled: (row: Match) => row.state.trim().toUpperCase() !== 'ACTIVE',
+      disabledTooltip: 'Disponible solo para partidos activos',
     },
     {
       label: 'Comprar entradas',
@@ -222,6 +226,7 @@ export class MatchesComponent implements OnInit {
   public isAdmin = false;
   public readonly isAdminAction = (): boolean => this.isAdmin;
   public purchaseMatch: Match | null = null;
+  public showPurchaseHistory = false;
   public setupMatch: Match | null = null;
   private readonly phasesById = new Map<number, Phase>();
   private readonly tournamentsById = new Map<number, Tournament>();

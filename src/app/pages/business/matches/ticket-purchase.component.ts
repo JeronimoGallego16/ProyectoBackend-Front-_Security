@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
+import { Component, EventEmitter, Input, NgZone, OnChanges, OnDestroy, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, Subscription } from 'rxjs';
 import { Match } from 'src/app/models/business/match.model';
+import { MaterialModule } from 'src/app/material.module';
 import { environment } from 'src/environment/environment';
 
 interface Locality {
@@ -35,7 +36,7 @@ interface EpaycoWindow extends Window {
 @Component({
   selector: 'app-ticket-purchase',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MaterialModule],
   templateUrl: './ticket-purchase.component.html',
 })
 export class TicketPurchaseComponent implements OnChanges, OnDestroy {
@@ -51,10 +52,14 @@ export class TicketPurchaseComponent implements OnChanges, OnDestroy {
   private readonly base = `${environment.bussinesApiUrl}/api`;
   private subscriptions = new Subscription();
   private destroyed = false;
+  private popup: Window | null = null;
+  private popupMonitor?: number;
+  private preparingPopup = false;
 
-  constructor(private readonly http: HttpClient) {}
+  constructor(private readonly http: HttpClient, private readonly zone: NgZone) {}
 
   ngOnChanges(): void {
+    if (this.preparingPopup && this.popup && !this.popup.closed) this.popup.close();
     this.subscriptions.unsubscribe();
     this.subscriptions = new Subscription();
     this.localities = [];
@@ -76,7 +81,9 @@ export class TicketPurchaseComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    if (this.preparingPopup && this.popup && !this.popup.closed) this.popup.close();
     this.subscriptions.unsubscribe();
+    if (this.popupMonitor !== undefined) window.clearInterval(this.popupMonitor);
   }
 
   reserve(): void {
@@ -112,6 +119,20 @@ export class TicketPurchaseComponent implements OnChanges, OnDestroy {
 
   pay(): void {
     if (!this.purchase || this.busy || !this.canPay()) return;
+    if (this.popup && !this.popup.closed) {
+      this.error = 'Ya hay un checkout abierto. Consulta su estado antes de intentar nuevamente.';
+      return;
+    }
+    const popup = window.open('', '_blank', 'popup,width=850,height=760');
+    if (!popup) {
+      this.error = 'El navegador bloqueó la ventana de pago. Permite ventanas emergentes y vuelve a intentar.';
+      return;
+    }
+    popup.opener = null;
+    popup.document.title = 'Checkout de ePayco';
+    popup.document.body.textContent = 'Preparando el checkout de ePayco...';
+    this.popup = popup;
+    this.preparingPopup = true;
     this.busy = true;
     this.error = '';
     const reference = this.purchase.reference;
@@ -120,28 +141,67 @@ export class TicketPurchaseComponent implements OnChanges, OnDestroy {
     ).subscribe({
       next: async ({ sessionId }) => {
         try {
-          const epayco = await this.loadCheckout();
-          if (this.destroyed || this.reference !== reference) return;
+          const epayco = await this.loadCheckout(popup);
+          if (this.destroyed || this.reference !== reference || popup.closed) {
+            if (!popup.closed) popup.close();
+            this.popup = null;
+            this.preparingPopup = false;
+            if (!this.destroyed && this.reference === reference) {
+              this.busy = false;
+              this.error = 'La ventana de pago se cerró antes de abrir el checkout.';
+            }
+            return;
+          }
           const checkout = epayco.checkout.configure({ sessionId, type: 'onpage', test: true });
           checkout.setHooks({
-            onResponse: () => this.refresh(),
-            onClosed: () => this.refresh(),
-            onErrors: () => { this.error = 'El checkout reportó un error. Consulta el estado de la compra.'; },
+            onResponse: () => this.zone.run(() => {
+              if (!this.destroyed && this.reference === reference) this.refresh();
+            }),
+            onClosed: () => this.zone.run(() => {
+              if (!popup.closed) popup.close();
+              this.finishPopup(popup, reference);
+            }),
+            onErrors: () => this.zone.run(() => {
+              if (!this.destroyed && this.reference === reference) {
+                this.error = 'El checkout reportó un error. Consulta el estado de la compra.';
+              }
+            }),
           });
           this.busy = false;
+          this.preparingPopup = false;
           checkout.open();
+          if (this.popup === popup) {
+            this.popupMonitor = window.setInterval(() => {
+              if (!popup.closed) return;
+              this.finishPopup(popup, reference);
+            }, 1000);
+          }
         } catch {
           if (!this.destroyed && this.reference === reference) {
             this.busy = false;
             this.error = 'No se pudo cargar el checkout de ePayco. Conserva la referencia y vuelve a intentar.';
           }
+          if (!popup.closed) popup.close();
+          this.popup = null;
+          this.preparingPopup = false;
         }
       },
       error: (error: unknown) => {
         this.busy = false;
+        if (!popup.closed) popup.close();
+        this.popup = null;
+        this.preparingPopup = false;
         this.showError(error, 'No se pudo iniciar el checkout.');
       },
     }));
+  }
+
+  private finishPopup(popup: Window, reference: string): void {
+    if (this.popup !== popup) return;
+    if (this.popupMonitor !== undefined) window.clearInterval(this.popupMonitor);
+    this.popupMonitor = undefined;
+    this.popup = null;
+    if (!this.destroyed && this.reference === reference) this.refresh();
   }
 
   canPay(): boolean {
@@ -167,11 +227,11 @@ export class TicketPurchaseComponent implements OnChanges, OnDestroy {
     this.error = typeof message === 'string' ? message : fallback;
   }
 
-  private loadCheckout(): Promise<NonNullable<EpaycoWindow['ePayco']>> {
-    const target = window as EpaycoWindow;
+  private loadCheckout(popup: Window): Promise<NonNullable<EpaycoWindow['ePayco']>> {
+    const target = popup as EpaycoWindow;
     if (target.ePayco) return Promise.resolve(target.ePayco);
     return new Promise((resolve, reject) => {
-      const script = document.createElement('script');
+      const script = popup.document.createElement('script');
       script.src = 'https://checkout.epayco.co/checkout-v2.js';
       const timeout = window.setTimeout(() => {
         script.remove();
@@ -187,7 +247,7 @@ export class TicketPurchaseComponent implements OnChanges, OnDestroy {
         script.remove();
         reject(new Error('Checkout script failed'));
       };
-      document.head.appendChild(script);
+      popup.document.head.appendChild(script);
     });
   }
 }

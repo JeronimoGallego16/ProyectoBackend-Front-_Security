@@ -13,9 +13,21 @@ export interface LivePosition {
   recordedAt: string;
 }
 
+export interface TrackingSnapshot {
+  matchId: number;
+  state: string;
+  sport: { sportId: number; name: string };
+  teams: { teamId: number; name: string }[];
+  players: { playerId: number; name: string; teamId: number }[];
+  ball: { ballId: number; isActive: boolean } | null;
+  positions: LivePosition[];
+}
+
 export type PositionEvent =
   | { type: 'connected' }
   | { type: 'disconnected' }
+  | { type: 'ended'; state: string }
+  | { type: 'tracking'; snapshot: TrackingSnapshot }
   | { type: 'position'; position: LivePosition };
 
 function isLivePosition(value: unknown, matchId: number): value is LivePosition {
@@ -36,6 +48,20 @@ function isLivePosition(value: unknown, matchId: number): value is LivePosition 
   );
 }
 
+function isTrackingSnapshot(value: unknown, matchId: number): value is TrackingSnapshot {
+  if (typeof value !== 'object' || value === null) return false;
+  const data = value as Partial<TrackingSnapshot>;
+  return data.matchId === matchId && typeof data.state === 'string' &&
+    typeof data.sport?.name === 'string' && Number.isSafeInteger(data.sport.sportId) &&
+    Array.isArray(data.teams) && data.teams.length === 2 &&
+    data.teams.every((team) => Number.isSafeInteger(team?.teamId) && typeof team?.name === 'string') &&
+    Array.isArray(data.players) &&
+    data.players.every((player) => Number.isSafeInteger(player?.playerId) &&
+      Number.isSafeInteger(player?.teamId) && typeof player?.name === 'string') &&
+    (data.ball === null || (Number.isSafeInteger(data.ball?.ballId) && typeof data.ball?.isActive === 'boolean')) &&
+    Array.isArray(data.positions) && data.positions.every((position) => isLivePosition(position, matchId));
+}
+
 @Injectable({ providedIn: 'root' })
 export class PositionsService {
   constructor(private readonly zone: NgZone) {}
@@ -50,15 +76,39 @@ export class PositionsService {
 
       socket.on('subscribed', () => this.zone.run(() => observer.next({ type: 'connected' })));
       socket.on('disconnect', () => this.zone.run(() => observer.next({ type: 'disconnected' })));
-      socket.on('connect_error', () =>
-        this.zone.run(() => observer.error(new Error('Unable to connect or authorize the live positions stream.'))),
+      socket.on('connect_error', (error: Error) =>
+        this.zone.run(() => observer.error(new Error(
+          error.message === 'El partido no está activo.'
+            ? error.message
+            : 'No se pudo conectar o autorizar el seguimiento en vivo.',
+        ))),
       );
+      socket.on('tracking.ended', (value: unknown) => {
+        if (typeof value !== 'object' || value === null ||
+          !('matchId' in value) || value.matchId !== matchId ||
+          !('state' in value) || typeof value.state !== 'string') {
+          this.zone.run(() => observer.error(new Error('Aviso de fin de seguimiento inválido.')));
+          return;
+        }
+        const state = value.state;
+        this.zone.run(() => {
+          observer.next({ type: 'ended', state });
+          observer.complete();
+        });
+      });
       socket.on('position.updated', (position: unknown) => {
         if (!isLivePosition(position, matchId)) {
           this.zone.run(() => observer.error(new Error('Invalid position received from the server.')));
           return;
         }
         this.zone.run(() => observer.next({ type: 'position', position }));
+      });
+      socket.on('tracking.updated', (snapshot: unknown) => {
+        if (!isTrackingSnapshot(snapshot, matchId)) {
+          this.zone.run(() => observer.error(new Error('Invalid tracking data received from the server.')));
+          return;
+        }
+        this.zone.run(() => observer.next({ type: 'tracking', snapshot }));
       });
 
       return () => {

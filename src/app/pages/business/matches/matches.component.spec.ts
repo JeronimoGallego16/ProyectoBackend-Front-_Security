@@ -32,6 +32,9 @@ describe('MatchesComponent bracket team options', () => {
       state: 'PROGRAMMED', scenarioId: null,
     })).toBeTrue();
     expect(component.actions.find((action) => action.label === 'Configurar entradas')?.visible?.({})).toBeFalse();
+    const live = component.actions.find((action) => action.label === 'Live positions');
+    expect(live?.disabled?.({ state: 'ACTIVE' })).toBeFalse();
+    expect(live?.disabled?.({ state: 'FINISHED' })).toBeTrue();
   });
 
   it('limits local and visitor choices to the corresponding qualifiers', () => {
