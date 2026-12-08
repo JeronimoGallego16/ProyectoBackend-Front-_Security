@@ -65,7 +65,12 @@
       <mat-icon class="flex items-center"><i data-icon="solar:shield-user-line-duotone"
           class="iconify size-5.5!"></i></mat-icon>My Profile
     </button>
-
+    @if (activeView) {
+      <button mat-menu-item type="button" (click)="switchView()">
+        <mat-icon>swap_horiz</mat-icon>
+        Switch to {{ activeView === 'FAN' ? 'Player' : 'Fan' }} view
+      </button>
+    }
     <div class="px-3 mt-3">
       <button
         type="button"

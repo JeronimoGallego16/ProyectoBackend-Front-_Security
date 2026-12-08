@@ -19,6 +19,7 @@ import { Profile } from 'src/app/models/security/profile.model';
 import { catchError, of, Subscription } from 'rxjs';
 import { ChatMessageNotification } from 'src/app/models/business/chat.model';
 import { ChatNotificationsService } from 'src/app/services/business/chat-notifications.service';
+import { ProfileView, ProfileViewService } from 'src/app/services/security/profile-view.service';
 
 @Component({
   selector: 'app-header',
@@ -35,6 +36,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   public profileImageUrl: string | null = null;
   public chatNotifications: ChatMessageNotification[] = [];
   public chatNotificationsError: string | null = null;
+  public activeView: ProfileView | null = null;
   private currentUserId: number | null = null;
   private readonly subscriptions = new Subscription();
 
@@ -43,10 +45,14 @@ export class HeaderComponent implements OnInit, OnDestroy {
     private readonly profileService: ProfileService,
     private readonly router: Router,
     private readonly feedbackHandlerService: FeedbackHandlerService,
-    private readonly chatNotificationsService: ChatNotificationsService
+    private readonly chatNotificationsService: ChatNotificationsService,
+    private readonly profileViewService: ProfileViewService
   ) {}
 
   public ngOnInit(): void {
+    this.subscriptions.add(
+      this.profileViewService.view$.subscribe((view) => (this.activeView = view))
+    );
     this.subscriptions.add(
       this.chatNotificationsService.notifications$.subscribe(
         (notifications) => (this.chatNotifications = notifications)
@@ -110,6 +116,14 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   private setProfileImage(profile: Profile | null): void {
     this.profileImageUrl = this.profileService.resolveImageUrl(profile?.profileImageUrl);
+  }
+
+  /**
+   * Alternates between the fan and player views and returns to the dashboard.
+   */
+  public switchView(): void {
+    this.profileViewService.select(this.activeView === 'FAN' ? 'PLAYER' : 'FAN');
+    void this.router.navigate(['/dashboard']);
   }
 
   /**

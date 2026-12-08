@@ -45,5 +45,13 @@ describe('BusinessProfileService', () => {
       expect(request.request.body).toEqual(body);
       request.flush({});
     }
+
+    http.expectOne(`${environment.apiUrl}/api/auth/csrf`).flush({ token: 't' });
+    for (const type of ['FAN', 'PLAYER']) {
+      const grant = http.expectOne(`${environment.apiUrl}/api/users/me/profile-roles/${type}`);
+      expect(grant.request.method).toBe('POST');
+      grant.flush({ roles: [type] });
+      http.expectOne(`${environment.apiUrl}/api/users/me/roles`).flush({ roles: ['FAN', 'PLAYER'] });
+    }
   });
 });

@@ -98,13 +98,19 @@ export const navItems: NavItem[] = [
     displayName: 'Bets',
     iconName: 'solar:ticket-line-duotone',
     route: '/bets',
+    requiredRoles: ['FAN', 'PLAYER', 'ADMIN'],
+  },
+  {
+    displayName: 'Favorite Teams',
+    iconName: 'solar:heart-line-duotone',
+    route: '/fan/teams',
     requiredRoles: ['FAN', 'ADMIN'],
   },
   {
     displayName: 'My Teams',
-    iconName: 'solar:heart-line-duotone',
-    route: '/fan/teams',
-    requiredRoles: ['FAN', 'ADMIN'],
+    iconName: 'solar:users-group-rounded-line-duotone',
+    route: '/player/my-teams',
+    requiredRoles: ['PLAYER'],
   },
   {
     displayName: 'Bet Settlement',

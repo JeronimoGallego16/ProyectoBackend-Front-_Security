@@ -72,6 +72,9 @@ export class PositionsService {
         query: { matchId: String(matchId) },
         withCredentials: true,
         transports: ['websocket'],
+        // Sin esto socket.io reutiliza la conexión del chat (mismo origen) y la
+        // suscripción llega sin matchId.
+        forceNew: true,
       });
 
       socket.on('subscribed', () => this.zone.run(() => observer.next({ type: 'connected' })));

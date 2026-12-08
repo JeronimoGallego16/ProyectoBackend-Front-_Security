@@ -1,6 +1,6 @@
 import { BreakpointObserver, MediaMatcher } from '@angular/cdk/layout';
 import { ChangeDetectorRef, Component, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Subscription, combineLatest } from 'rxjs';
 import { MatSidenav, MatSidenavContent } from '@angular/material/sidenav';
 import { CoreService } from 'src/app/services/core.service';
 import { AppSettings } from 'src/app/config';
@@ -18,6 +18,7 @@ import { SidebarComponent } from './sidebar/sidebar.component';
 import { AppNavItemComponent } from './sidebar/nav-item/nav-item.component';
 import { navItems } from './sidebar/sidebar-data';
 import { AuthorizationService } from 'src/app/services/security/authorization.service';
+import { ProfileViewService } from 'src/app/services/security/profile-view.service';
 import { FeedbackHandlerService } from 'src/app/services/feedback-handler.service';
 import { NavItem } from './sidebar/nav-item/nav-item';
 
@@ -69,6 +70,7 @@ export class FullComponent implements OnInit {
   //get options from service
   options = this.settings.getOptions();
   private layoutChangesSubscription = Subscription.EMPTY;
+  private navSubscription = Subscription.EMPTY;
   private isMobileScreen = false;
   private isContentWidthFixed = true;
   private isCollapsedWidthFixed = false;
@@ -192,6 +194,7 @@ export class FullComponent implements OnInit {
     private breakpointObserver: BreakpointObserver,
     private navService: NavService, private cdr: ChangeDetectorRef,
     private authorizationService: AuthorizationService,
+    private profileViewService: ProfileViewService,
     private feedbackHandlerService: FeedbackHandlerService
   ) {
     this.htmlElement = document.querySelector('html')!;
@@ -228,17 +231,7 @@ export class FullComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.authorizationService.getCurrentUserRoles().subscribe({
-      next: (roles) => {
-        this.navItems = navItems.filter(
-          (item) =>
-            (!item.requiredRole && !item.requiredRoles) ||
-            (item.requiredRole &&
-              this.authorizationService.hasRole(roles, item.requiredRole)) ||
-            (item.requiredRoles &&
-              this.authorizationService.hasAnyRole(roles, item.requiredRoles))
-        );
-      },
+    this.profileViewService.refreshRoles().subscribe({
       error: (error: unknown) => {
         const status =
           error instanceof HttpErrorResponse ? String(error.status) : '500';
@@ -248,10 +241,28 @@ export class FullComponent implements OnInit {
         );
       },
     });
+
+    this.navSubscription = combineLatest([
+      this.profileViewService.roles$,
+      this.profileViewService.view$,
+    ]).subscribe(([roles]) => {
+      this.navItems = navItems.filter((item) => {
+        if (!item.requiredRole && !item.requiredRoles) {
+          return true;
+        }
+        return (
+          (item.requiredRole &&
+            this.authorizationService.hasRole(roles, item.requiredRole)) ||
+          (item.requiredRoles &&
+            this.authorizationService.hasAnyRole(roles, item.requiredRoles))
+        );
+      });
+    });
   }
 
   ngOnDestroy() {
     this.layoutChangesSubscription.unsubscribe();
+    this.navSubscription.unsubscribe();
   }
 
   toggleCollapsed() {

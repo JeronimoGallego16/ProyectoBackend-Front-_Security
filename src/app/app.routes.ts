@@ -133,10 +133,19 @@ export const routes: Routes = [
       {
         path: 'bets',
         canActivate: [roleGuard],
-        data: { requiredRoles: ['FAN', 'ADMIN'] },
+        data: { requiredRoles: ['FAN', 'PLAYER', 'ADMIN'] },
         loadComponent: () =>
           import('./pages/business/bets/bets.component').then(
             (m) => m.BetsComponent
+          ),
+      },
+      {
+        path: 'player/my-teams',
+        canActivate: [roleGuard],
+        data: { requiredRoles: ['PLAYER'] },
+        loadComponent: () =>
+          import('./pages/business/player-my-teams/player-my-teams.component').then(
+            (m) => m.PlayerMyTeamsComponent
           ),
       },
       {
