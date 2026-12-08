@@ -56,15 +56,17 @@
               }
               @for (action of actions; track action.label) {
                 @if (!action.visible || action.visible(item)) {
-                  <button
-                    mat-icon-button
-                    [color]="action.color || 'primary'"
-                    [matTooltip]="action.label"
-                    [attr.aria-label]="action.label"
-                    (click)="customAction.emit({ action: action.label, row: item })"
-                  >
-                    <mat-icon>{{ action.icon }}</mat-icon>
-                  </button>
+                  <span [matTooltip]="action.disabled?.(item) ? (action.disabledTooltip || action.label) : action.label">
+                    <button
+                      mat-icon-button
+                      [color]="action.color || 'primary'"
+                      [disabled]="action.disabled?.(item) || false"
+                      [attr.aria-label]="action.label"
+                      (click)="customAction.emit({ action: action.label, row: item })"
+                    >
+                      <mat-icon>{{ action.icon }}</mat-icon>
+                    </button>
+                  </span>
                 }
               }
             </div>

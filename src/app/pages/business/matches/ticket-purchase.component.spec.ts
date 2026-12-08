@@ -1,5 +1,6 @@
 import { HttpClient, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Match } from 'src/app/models/business/match.model';
 import { environment } from 'src/environment/environment';
@@ -21,7 +22,7 @@ describe('TicketPurchaseComponent', () => {
       imports: [TicketPurchaseComponent], providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
-    component = new TicketPurchaseComponent(TestBed.inject(HttpClient));
+    component = new TicketPurchaseComponent(TestBed.inject(HttpClient), TestBed.inject(NgZone));
     component.match = match;
     component.ngOnChanges();
     http.expectOne(`${base}/localities/scenario/4`).flush([
@@ -34,7 +35,6 @@ describe('TicketPurchaseComponent', () => {
     component.ngOnDestroy();
     http.verify();
     sessionStorage.removeItem('ticket-purchase:7');
-    Reflect.deleteProperty(window, 'ePayco');
   });
 
   it('reserves with locality and quantity only, retaining the reference', () => {
@@ -65,12 +65,21 @@ describe('TicketPurchaseComponent', () => {
       currency: 'COP', expiresAt: new Date(Date.now() + 600000).toISOString() };
     const open = jasmine.createSpy('open');
     let response: (() => void) | undefined;
+    let closed: (() => void) | undefined;
     const configure = jasmine.createSpy('configure').and.returnValue({
-      setHooks: (hooks: { onResponse: () => void }) => { response = hooks.onResponse; },
+      setHooks: (hooks: { onResponse: () => void; onClosed: () => void }) => {
+        response = hooks.onResponse;
+        closed = hooks.onClosed;
+      },
       open,
     });
-    Object.defineProperty(window, 'ePayco', { configurable: true, value: { checkout: { configure } } });
+    const popup = jasmine.createSpyObj<Window>('popup', ['close'], {
+      closed: false, document: document.implementation.createHTMLDocument(),
+    });
+    Reflect.set(popup, 'ePayco', { checkout: { configure } });
+    spyOn(window, 'open').and.returnValue(popup);
     component.pay();
+    expect(window.open).toHaveBeenCalled();
     http.expectOne(`${base}/purchases/${reference}/checkout`).flush({ sessionId: 'session', test: true });
     await Promise.resolve();
     expect(configure).toHaveBeenCalledWith({ sessionId: 'session', type: 'onpage', test: true });
@@ -79,5 +88,19 @@ describe('TicketPurchaseComponent', () => {
     const request = http.expectOne(`${base}/purchases/${reference}`);
     request.flush({ ...component.purchase, status: 'PENDING_PAYMENT', tickets: [] });
     expect(component.purchase?.status).toBe('PENDING_PAYMENT');
+    closed?.();
+    expect(popup.close).toHaveBeenCalled();
+    http.expectOne(`${base}/purchases/${reference}`)
+      .flush({ ...component.purchase, status: 'PENDING_PAYMENT', tickets: [] });
+  });
+
+  it('does not request a checkout session if the browser blocks the popup', () => {
+    component.reference = reference;
+    component.purchase = { reference, status: 'PENDING_PAYMENT', totalAmount: '12500.25',
+      currency: 'COP', expiresAt: new Date(Date.now() + 600000).toISOString() };
+    spyOn(window, 'open').and.returnValue(null);
+    component.pay();
+    http.expectNone(`${base}/purchases/${reference}/checkout`);
+    expect(component.error).toContain('bloqueó');
   });
 });

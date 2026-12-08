@@ -1,52 +1,50 @@
-<section class="mb-6 rounded border p-4" aria-label="Compra de entradas">
-  <div class="flex justify-between">
-    <h2 class="text-xl font-semibold">Entradas para partido #{{ match.matchId }}</h2>
-    <button type="button" (click)="closed.emit()" aria-label="Cerrar compra">Cerrar</button>
-  </div>
-  <p>Pago de prueba. La reserva dura 10 minutos y el estado definitivo lo confirma el servidor.</p>
-  @if (error) {
-    <p class="text-red-700" role="alert">{{ error }}</p>
-  }
-  @if (!reference && match.scenarioId == null) {
-    <p role="status">Este partido aún no tiene escenario. Un administrador debe configurar las entradas.</p>
-  } @else if (!reference) {
-    <label class="block mt-3">
-      Localidad
-      <select class="border p-2" [(ngModel)]="localityId" [disabled]="busy">
-        <option [ngValue]="null">Selecciona una localidad</option>
-        @for (locality of localities; track locality.localityId) {
-          <option [ngValue]="locality.localityId">{{ locality.name }} - {{ locality.ticketPrice }} COP</option>
-        }
-      </select>
-    </label>
-    @if (localities.length === 0) {
-      <p>No hay localidades disponibles con precio configurado.</p>
-    }
-    <label class="block mt-3">
-      Cantidad
-      <input class="border p-2" type="number" min="1" max="3" step="1" [(ngModel)]="quantity" [disabled]="busy">
-    </label>
-    <button class="border p-2 mt-3" type="button" (click)="reserve()" [disabled]="busy || localityId === null">
-      Reservar
+<mat-card class="mb-6" aria-label="Compra de entradas">
+  <mat-card-header>
+    <mat-card-title>Entradas para partido #{{ match.matchId }}</mat-card-title>
+    <button mat-icon-button type="button" (click)="closed.emit()" aria-label="Cerrar compra">
+      <mat-icon>close</mat-icon>
     </button>
-  } @else {
-    <p class="mt-3">Referencia: {{ reference }}</p>
-    @if (purchase) {
-      <p>Estado: {{ purchase.status }} | Total: {{ purchase.totalAmount }} {{ purchase.currency }}</p>
-      <p>Vence: {{ purchase.expiresAt | date:'medium' }}</p>
-      @for (attempt of purchase.paymentAttempts ?? []; track $index) {
-        <p>Intento: {{ attempt.status }} (código ePayco: {{ attempt.providerResponseCode }})</p>
-      }
-      @for (ticket of purchase.tickets ?? []; track ticket.code) {
-        <p>Entrada: {{ ticket.code }}</p>
-      }
-      <button class="border p-2 mt-3" type="button" (click)="pay()" [disabled]="busy || !canPay()">
-        Abrir checkout de prueba
+  </mat-card-header>
+  <mat-card-content>
+    <p>Pago de prueba. La reserva dura 10 minutos y el estado definitivo lo confirma el servidor.</p>
+    @if (error) { <p class="text-red-700" role="alert">{{ error }}</p> }
+    @if (!reference && match.scenarioId == null) {
+      <p role="status">Este partido aún no tiene escenario. Un administrador debe configurar las entradas.</p>
+    } @else if (!reference) {
+      <div class="flex flex-wrap gap-4 mt-4">
+        <mat-form-field appearance="outline">
+          <mat-label>Localidad</mat-label>
+          <mat-select [(ngModel)]="localityId" [disabled]="busy">
+            @for (locality of localities; track locality.localityId) {
+              <mat-option [value]="locality.localityId">{{ locality.name }} - {{ locality.ticketPrice }} COP</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Cantidad</mat-label>
+          <input matInput type="number" min="1" max="3" step="1" [(ngModel)]="quantity" [disabled]="busy">
+        </mat-form-field>
+      </div>
+      @if (localities.length === 0) { <p>No hay localidades disponibles con precio configurado.</p> }
+      <button mat-flat-button color="primary" type="button" (click)="reserve()" [disabled]="busy || localityId === null">
+        Reservar
       </button>
+    } @else {
+      <p class="mt-3">Referencia: {{ reference }}</p>
+      @if (purchase) {
+        <p>Estado: {{ purchase.status }} | Total: {{ purchase.totalAmount }} {{ purchase.currency }}</p>
+        <p>Vence: {{ purchase.expiresAt | date:'medium' }}</p>
+        @for (attempt of purchase.paymentAttempts ?? []; track $index) {
+          <p>Intento: {{ attempt.status }} (código ePayco: {{ attempt.providerResponseCode }})</p>
+        }
+        @for (ticket of purchase.tickets ?? []; track ticket.code) { <p>Entrada: {{ ticket.code }}</p> }
+        <button mat-flat-button color="primary" type="button" (click)="pay()" [disabled]="busy || !canPay()">
+          Abrir checkout de prueba
+        </button>
+      }
+      <button mat-stroked-button type="button" (click)="refresh()" [disabled]="busy">Actualizar estado</button>
+      <button mat-button type="button" (click)="forget()" [disabled]="busy">Olvidar referencia</button>
+      <p>El checkout se abre en otra ventana. Consulta el estado antes de intentar nuevamente para evitar pagos duplicados.</p>
     }
-    <button class="border p-2 mt-3" type="button" (click)="refresh()" [disabled]="busy">Actualizar estado</button>
-    <button class="border p-2 mt-3" type="button" (click)="forget()" [disabled]="busy">Olvidar referencia</button>
-    <p>Guarda la referencia antes de olvidarla. El pago puede confirmarse después del vencimiento.</p>
-    <p>Si ya iniciaste un pago, consulta su estado antes de intentar nuevamente para evitar pagos duplicados.</p>
-  }
-</section>
+  </mat-card-content>
+</mat-card>

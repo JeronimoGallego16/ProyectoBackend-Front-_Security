@@ -22,6 +22,8 @@ export interface TableAction {
    * @returns True if the action should be visible, false otherwise.
    */
   visible?: (row: any) => boolean;
+  disabled?: (row: any) => boolean;
+  disabledTooltip?: string;
 }
 
 @Component({

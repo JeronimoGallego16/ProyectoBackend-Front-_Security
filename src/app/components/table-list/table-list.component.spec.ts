@@ -29,4 +29,18 @@ describe('DataTableComponent', () => {
 
     expect(fixture.nativeElement.querySelectorAll('button').length).toBe(1);
   });
+
+  it('disables a custom action when its predicate matches', () => {
+    component.data = [{ state: 'FINISHED' }];
+    component.actions = [{
+      label: 'Live positions', icon: 'sports_soccer',
+      disabled: (row) => row.state !== 'ACTIVE', disabledTooltip: 'Solo partidos activos',
+    }];
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('[aria-label="Live positions"]');
+    expect(button.disabled).toBeTrue();
+    const emitted = spyOn(component.customAction, 'emit');
+    button.click();
+    expect(emitted).not.toHaveBeenCalled();
+  });
 });
