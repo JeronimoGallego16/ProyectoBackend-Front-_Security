@@ -68,7 +68,7 @@ export class PositionsService {
 
   watch(matchId: number): Observable<PositionEvent> {
     return new Observable((observer) => {
-      const socket = io(`${environment.bussinesApiUrl}/positions`, {
+      const socket = io(`${new URL(environment.bussinesApiUrl).origin}/positions`, {
         query: { matchId: String(matchId) },
         withCredentials: true,
         transports: ['websocket'],

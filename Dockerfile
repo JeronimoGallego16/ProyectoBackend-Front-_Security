@@ -5,6 +5,10 @@ COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 
 COPY . .
+ARG DOCKER_GATEWAY=false
+RUN if [ "$DOCKER_GATEWAY" = "true" ]; then \
+    node -e "const fs=require('fs');const p='src/environment/environment.ts';let s=fs.readFileSync(p,'utf8');for(const [oldValue,newValue] of [['\\x27http://localhost:8181\\x27',\"window.location.origin + '/api/security'\"],['\\x27http://localhost:3000\\x27',\"window.location.origin + '/api/negocio'\"]]){if(!s.includes(oldValue))throw new Error('Missing frontend URL: '+oldValue);s=s.replace(oldValue,newValue)}fs.writeFileSync(p,s)"; \
+    fi
 RUN npm run build -- --configuration production
 
 FROM nginx:alpine

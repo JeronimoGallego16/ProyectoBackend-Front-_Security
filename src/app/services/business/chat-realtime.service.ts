@@ -60,7 +60,7 @@ export class ChatRealtimeService {
       return this.session;
     }
 
-    const socket = io(`${environment.bussinesApiUrl}/chat`, {
+    const socket = io(`${new URL(environment.bussinesApiUrl).origin}/chat`, {
       withCredentials: true,
     });
     const subject = new Subject<ChatSocketEvent>();
